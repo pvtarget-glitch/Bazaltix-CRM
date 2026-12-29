@@ -205,6 +205,52 @@ test('tenant access, order lifecycle and booking concurrency', async t => {
     assert.deepEqual((await Promise.all([post(),post()])).map(r=>r.status).sort(),[201,409]);
     assert.equal((await call(path,owner)).paid,500);
   });
+  await t.test('stock catalog is scoped, protects counts and handles fractional quantities',async()=>{
+    const fields={sku:'M-10',name:'Cable',minimum:1250};
+    await call('stock',staff,{...fields,unit:'m'},403);
+    await call('stock',owner,{...fields,unit:'pcs'},400);
+    const item=await call('stock',owner,{...fields,unit:'m'});
+    await call('stock',owner,{...fields,sku:' m-10 ',unit:'m'},409);
+    const path='stock/'+item.id;
+    await call(path,staff,{...fields,revision:0},403,'PATCH');
+    await call(path,owner,{...fields,minimum:500,revision:0},200,'PATCH');
+    const receive={kind:'receive',quantity:2350,note:'delivery',revision:1};
+    await call(path+'/moves',staff,receive,403);
+    await call(path+'/moves',other,receive,404);
+    await call(path+'/moves',owner,receive);
+    await call(path+'/moves',owner,receive,409);
+    await call(path+'/moves',owner,{...receive,kind:'loss',quantity:2351,revision:2},409);
+    assert.equal((await call(path+'/moves',owner,{...receive,kind:'loss',quantity:100,revision:2})).balance,2250);
+    assert.equal((await call('stock',staff)).moves.length,2);
+    assert.equal((await call('stock',other)).items.length,0);
+  });
+  await t.test('only one order receives the last part, returns are limited to that order',async()=>{
+    const item=await call('stock',owner,{sku:'A',name:'Part',unit:'pcs',minimum:1000});
+    const path='stock/'+item.id+'/moves';
+    const receipt={kind:'receive',quantity:1000,note:'',revision:0};
+    await call(path,owner,{...receipt,quantity:500},400);
+    await call(path,owner,receipt);
+    const create=assigneeId=>call('team/orders',owner,{title:'Service',name:'Joe',assigneeId});
+    const a=await create(staffId), b=await create(staffId), privateOrder=await create(owner.master.id);
+    const issue=orderId=>({...receipt,revision:1,kind:'issue',orderId});
+    await call(path,staff,issue(privateOrder.id),403);
+    await call('stock?orderId='+a.id,other,undefined,404);
+    const post=o=>fetch(base+'/'+path,{method:'POST',headers:{'Content-Type':'application/json',
+      Authorization:'Bearer '+staff.accessToken},body:JSON.stringify(issue(o.id))});
+    const result=await Promise.all([post(a),post(b)]);
+    assert.deepEqual(result.map(r=>r.status).sort(),[201,409]);
+    const [winner,loser]=result[0].ok?[a,b]:[b,a];
+    const back={...issue(winner.id),revision:2,kind:'return'};
+    await call(path,staff,{...back,orderId:loser.id},409);
+    await call(path,staff,{...back,quantity:2000},409);
+    await call(path,staff,{...issue(loser.id),revision:2},409);
+    await call('team/orders/'+winner.id,owner,{stage:'cancelled'},200,'PATCH');
+    assert.equal((await call(path,staff,back)).balance,1000);
+    await call(path,staff,{...issue(winner.id),revision:3},409);
+    const resultStock=await call('stock?orderId='+winner.id,staff);
+    assert.equal(resultStock.moves.length,2);
+    assert.equal(resultStock.items.find(i=>i.id===item.id).used,0);
+  });
   await t.test('disabled employee loses access',async()=>{
     await call('team/members/'+staffId+'/disable',other,{},404,'PATCH');
     await call('team/members/'+staffId+'/disable',owner,{},200,'PATCH');

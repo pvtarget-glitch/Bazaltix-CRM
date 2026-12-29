@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import StockPanel from './StockPanel.vue'
 import OrderFinance from './OrderFinance.vue'
 import PlanningFields from './PlanningFields.vue'
 import { format } from 'date-fns'
@@ -122,6 +123,9 @@ defineExpose({open})
       <p v-if="error" role="alert">{{error}}</p>
       <button class="save" v-if="editable && fields()" :disabled="busy">{{t('common.save')}}</button>
     </form>
+    <details v-if="order" class="materials"><summary>{{t("stock.materials")}}</summary>
+      <StockPanel :key="order.id" :order-id="order.id" :editable="editable" :cancelled="order.stage==='cancelled'" />
+    </details>
     <OrderFinance v-if="order && me.role==='owner'" :key="order.id" :id="order.id"
       :cancelled="order.stage==='cancelled'" @changed="emit('financial')" />
     <section v-if="client">
@@ -148,6 +152,7 @@ defineExpose({open})
 </template>
 
 <style scoped>
+.materials{margin-top:16px;padding:14px;background:#11141e;border:1px solid #35364b;border-radius:12px;font-size:14px}.materials summary{cursor:pointer;font-weight:600}
 dialog{margin:auto;padding:24px;width:min(94vw,540px);max-height:90dvh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid #383849;border-radius:18px;overflow-wrap:anywhere}
 dialog::backdrop{background:#060611bf}
 header,.pair{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}

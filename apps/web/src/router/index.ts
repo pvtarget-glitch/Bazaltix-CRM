@@ -23,6 +23,7 @@ const router = createRouter({
       children: [
         { path: 'orders', component: () => import('@/views/TeamView.vue') },
         { path: 'calendar', component: () => import('@/views/CalendarView.vue') },
+        { path: 'stock', component: () => import('@/components/StockPanel.vue') },
         { path: 'finance', component: () => import('@/views/FinanceView.vue') },
         { path: 'team', component: () => import('@/views/TeamView.vue') },
         { path: '', redirect: '/orders' },

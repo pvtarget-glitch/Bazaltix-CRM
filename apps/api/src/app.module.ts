@@ -1,3 +1,4 @@
+import { StockController } from './modules/team/stock.controller';
 import { FinanceController } from './modules/team/finance.controller';
 import { TeamController } from './modules/team/team.controller';
 import { Module } from '@nestjs/common';
@@ -18,7 +19,7 @@ import { HealthModule } from './modules/health/health.module';
 import { databaseConfig } from './config/database.config';
 
 @Module({
-  controllers: [TeamController, FinanceController],
+  controllers: [TeamController, FinanceController, StockController],
   imports: [
     // Config
     ConfigModule.forRoot({ isGlobal: true, envFilePath: '.env' }),
