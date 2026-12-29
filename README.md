@@ -2,7 +2,15 @@
 
 Самостоятельная CRM для небольшой команды в сфере услуг. Владелец ведёт заказы и назначает исполнителей, сотрудники работают с общей клиентской базой и личным расписанием. Для ручного приёма заказов Telegram не нужен.
 
-**0.9.1 · предварительная версия для локального тестирования** · [English](#english) · [MIT](LICENSE)
+**1.0.0 · стабильная версия для локальной работы** · [English](#english) · [MIT](LICENSE)
+
+![Доска заказов мастерской](docs/screenshots/orders.png)
+
+| Календарь команды | Отчёты владельца |
+| --- | --- |
+| [![Календарь](docs/screenshots/calendar.png)](docs/screenshots/calendar.png) | [![Отчёты](docs/screenshots/reports.png)](docs/screenshots/reports.png) |
+
+На скриншотах вымышленные данные. [Что вошло в 1.0.0](RELEASE.md) · [Резервные копии](#резервные-копии-и-восстановление) · [Обновление](#обновление)
 
 ## Быстрый запуск
 
@@ -29,7 +37,7 @@ docker compose ps
 
 Владелец по-прежнему может добавлять сотрудников. Другие необязательные параметры в .env — CRM_PORT (8080), TZ (Europe/Moscow) и COOKIE_SECURE (false для локального HTTP).
 
-## Смена пароля в 0.9.1
+## Смена пароля
 
 В разделе **Настройки → Сменить пароль** введите текущий пароль и дважды новый. Это доступно и владельцу, и сотрудникам. Новый пароль должен отличаться от предыдущего и содержать минимум 8 символов, максимум 72 байта UTF-8. После сохранения нужно снова войти на всех устройствах. Если владелец назначил временный пароль, попросите сотрудника сменить его после первого входа.
 
@@ -150,7 +158,21 @@ python3 scripts/backup.py restore "$dump"
 15 3 * * * cd "$HOME/Projects/Bazaltix-CRM" && /usr/bin/python3 scripts/backup.py backup >> "$HOME/crm-backup.log" 2>&1
 ```
 
-## Обновление с версий 0.1–0.9.0
+## Обновление
+
+Для версии 0.9.1 схема PostgreSQL не меняется. При запущенной CRM выполните в каталоге проекта
+
+```bash
+dump=$(python3 scripts/backup.py backup) &&
+python3 scripts/backup.py verify "$dump" &&
+git pull --ff-only &&
+docker compose up -d --build &&
+docker compose ps
+```
+
+После запуска откройте [CRM](http://127.0.0.1:8080/). Зелёная метка **v1.0.0** подтверждает, что интерфейс и API совпадают по версии. Подробнее о старых установках ниже.
+
+### Переход с версий 0.1–0.9.0
 
 В каталоге проекта сохраните дамп PostgreSQL вне репозитория и проверьте, что читается его оглавление. Дамп содержит конфиденциальные данные. Для полной резервной копии сохраните также ключи и параметры окружения отдельно.
 
@@ -179,9 +201,9 @@ docker compose down
 
 Обычная остановка сохраняет тома. Флаг `-v` удаляет данные и ключи. Для тестов используйте чистую БД. Не подключайте существующую БД BookMe — схема отличается, импорт старых записей пока не реализован.
 
-## Ограничения предварительной версии
+## Границы локальной установки
 
-- Настроена локальная публикация только на 127.0.0.1. Не открывайте тестовый стенд в интернет. По умолчанию доступна регистрация только первой компании. Токены подключённых Telegram-ботов хранятся в PostgreSQL, защищайте БД и резервные копии.
+- Настроена локальная публикация только на 127.0.0.1. Не публикуйте эту конфигурацию напрямую в интернете. По умолчанию доступна регистрация только первой компании. Токены подключённых Telegram-ботов хранятся в PostgreSQL, защищайте БД и резервные копии.
 - При отмене календарная запись удаляется и время освобождается. График, услуги и Telegram-бот принадлежат конкретному сотруднику.
 - Отключение сотрудника закрывает вход и останавливает его бота. Перед отключением закройте его записи. Переназначьте открытые заказы до отключения. Сменить собственный пароль можно в разделе «Настройки».
 - Интерфейс поддерживает русский и английский. Часть уведомлений Telegram остаётся на русском.
@@ -227,4 +249,4 @@ The version badge next to the logo turns green when the local UI and API version
 
 Open an order by title to view its history. Owners can reassign work. Select a customer name to edit shared contact details and notes or see related orders. History starts with version 0.2.0.
 
-This is a local development preview. Use an empty database. Do not expose it publicly. Telegram credentials are stored in the database. Schedule orders for 15–480 minutes from the board. The team calendar shows local browser time and weekly hours. Telegram bookings create linked orders automatically. Cancel these from the assigned member’s Bookings page or via Telegram.
+Version 1.0.0 targets local installations. Start new installations with an empty database. Do not expose it publicly. Telegram credentials are stored in the database. Schedule orders for 15–480 minutes from the board. The team calendar shows local browser time and weekly hours. Telegram bookings create linked orders automatically. Cancel these from the assigned member’s Bookings page or via Telegram.

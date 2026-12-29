@@ -1,0 +1,35 @@
+name: Bazaltix CRM 1.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-1.0.0.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: bazaltix-release-1-0-0
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: test "$(node -p "require('./package.json').version")" = 1.0.0
+      - run: python3 -B -m unittest discover -s tests -p cms_bridge.py
+      - run: bash tests/compose-smoke.sh
+  release:
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish the verified commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.0 --target "$GITHUB_SHA" --title "Bazaltix CRM 1.0.0" --notes-file RELEASE.md
