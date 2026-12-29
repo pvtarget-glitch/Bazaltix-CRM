@@ -311,6 +311,26 @@ test('tenant access, order lifecycle and booking concurrency', async t => {
     await prefs(owner,30,true,true);
     assert.equal((await low(owner)).length,1);
   });
+  await t.test('report dates are inclusive, organization and owner scoped, and reconcile with cash journal',async()=>{
+    const report='finance/reports?from=2026-03-01&to=2026-03-31';
+    await call(report,staff,undefined,403);
+    await call('finance/reports?from=2026-03-02&to=2026-03-01',owner,undefined,400);
+    await call('finance/reports?from=2026-01-01&to=2027-02-01',owner,undefined,400);
+    await call('finance/reports?from=2026-02-30&to=2026-03-01',owner,undefined,400);
+    const data=await call(report,owner);
+    const cash=await call(report.replace('/reports',''),owner);
+    assert.deepEqual(data.entries.map(e=>e.amount).sort(),cash.entries.map(e=>e.amount).sort());
+    assert.ok(data.entries.some(e=>e.day==='2026-03-01'));
+    assert.ok(data.entries.some(e=>e.day==='2026-03-31'));
+    assert.equal((await call(report,other)).entries.length,0);
+    const today=require('date-fns').format(new Date(),'yyyy-MM-dd');
+    const daily='finance/reports?from='+today+'&to='+today;
+    const o=await call('team/orders',owner,{title:'=2+2',name:'A&B',assigneeId:staffId});
+    const result=(await call(daily,owner)).orders.find(x=>x.id===o.id);
+    assert.equal(result.assigneeId,staffId);
+    assert.equal(result.title,'=2+2');
+    assert.ok(!(await call(daily,other)).orders.some(x=>x.id===o.id));
+  });
   await t.test('disabled employee loses access',async()=>{
     await call('team/members/'+staffId+'/disable',other,{},404,'PATCH');
     await call('team/members/'+staffId+'/disable',owner,{},200,'PATCH');

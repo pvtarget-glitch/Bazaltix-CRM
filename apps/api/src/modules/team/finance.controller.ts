@@ -85,6 +85,37 @@ export class FinanceController {
     });
   }
 
+  @Get('reports')
+  async reports(@CurrentMaster() me:Master,@Query() period:Period) {
+    owner(me);
+    const span=Date.parse(period.to)-Date.parse(period.from);
+    if(!(span>=0 && span<=365*86400000)) throw new BadRequestException('PERIOD_LIMIT');
+    const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const params=[me.organizationId,period.from,period.to];
+    // Order timestamps are stored without an offset in the database session timezone.
+    // Monetary transactions have their own explicit accounting date.
+    return this.db.transaction('REPEATABLE READ',async tx=>{
+      const orders=await tx.query(`SELECT w.id,w.title,w.stage,w."assigneeId",m.name AS assignee,
+          concat_ws(' ',c."firstName",c."lastName") AS customer,
+          to_char(w."createdAt"::timestamptz AT TIME ZONE $4,'YYYY-MM-DD') AS day
+        FROM work_orders w JOIN masters m ON m.id=w."assigneeId" AND m."organizationId"=w."organizationId"
+        JOIN clients c ON c.id=w."clientId" AND c."organizationId"=w."organizationId"
+        WHERE w."organizationId"=$1
+          AND w."createdAt">=(($2::date::timestamp AT TIME ZONE $4)::timestamp)
+          AND w."createdAt"<((($3::date+1)::timestamp AT TIME ZONE $4)::timestamp)
+        ORDER BY w."createdAt",w.id LIMIT 20001`,[...params,zone]);
+      const entries=await tx.query(`SELECT e."orderId",e.kind,e.amount,e.day::text,e.note,
+          w.title,w."assigneeId",m.name AS assignee,concat_ws(' ',c."firstName",c."lastName") AS customer
+        FROM finance_entries e JOIN work_orders w ON w.id=e."orderId"
+        JOIN masters m ON m.id=w."assigneeId" AND m."organizationId"=w."organizationId"
+        JOIN clients c ON c.id=w."clientId" AND c."organizationId"=w."organizationId"
+        WHERE w."organizationId"=$1 AND e.day BETWEEN $2 AND $3 AND e.kind!='price'
+        ORDER BY e.day,e."createdAt",e."orderId",e.revision LIMIT 20001`,params);
+      if(orders.length>20000||entries.length>20000) throw new BadRequestException('REPORT_TOO_LARGE');
+      return {...period,zone,orders,entries};
+    });
+  }
+
   @Get()
   async summary(@CurrentMaster() me:Master,@Query() period:Period) {
     owner(me);

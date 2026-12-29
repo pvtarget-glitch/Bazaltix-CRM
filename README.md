@@ -2,7 +2,7 @@
 
 Самостоятельная CRM для небольшой команды в сфере услуг. Владелец ведёт заказы и назначает исполнителей, сотрудники работают с общей клиентской базой и личным расписанием. Для ручного приёма заказов Telegram не нужен.
 
-**0.6.0 · предварительная версия для локального тестирования** · [English](#english) · [MIT](LICENSE)
+**0.7.0 · предварительная версия для локального тестирования** · [English](#english) · [MIT](LICENSE)
 
 ## Быстрый запуск
 
@@ -31,6 +31,15 @@ docker compose up -d
 ```
 
 Владелец по-прежнему может добавлять сотрудников. Другие необязательные параметры в .env — CRM_PORT (8080), TZ (Europe/Moscow) и COOKIE_SECURE (false для локального HTTP).
+
+## Отчёты и Excel в 0.7.0
+
+Владелец открывает **Отчёты**, выбирает текущий месяц, последние 7, 30 или 90 дней либо задаёт обе даты включительно. Нажмите **Показать** для обновления данных. Фильтр сотрудника применяется к таблицам, итогам и выгрузке.
+
+- Заказы считаются по дате создания в часовом поясе API. Статус и исполнитель показываются на момент загрузки отчёта. При переназначении прошлые операции по заказу попадут к новому исполнителю.
+- В расчёт по деньгам попадают операции за выбранные даты, включая оплаты старых заказов. Прибыль по оплатам равна платежам за вычетом возвратов и расходов плюс возмещения.
+- **Скачать Excel** формирует файл XLSX в браузере из того же набора данных. На листах «Сводка», «Команда», «По дням», «Заказы» и «Финансы» доступны фильтры. Суммы выгружаются числами в рублях. Расходы и возвраты клиентам на листе операций идут со знаком минус. Файл содержит имена клиентов и комментарии к операциям.
+- Ограничение одного отчёта составляет 366 дней, до 20 000 заказов и до 20 000 операций. Если данных больше, выберите меньший период. Сотрудники не имеют доступа к отчётам.
 
 ## Уведомления в 0.6.0
 
@@ -78,7 +87,7 @@ docker compose up -d
 - Откройте клиента по имени в заказе или в разделе «Клиенты». Вся команда может править контакты и общие заметки. Внизу карточки видны заказы клиента. Сохраните изменения перед переходом.
 - Если заказ изменился на другом устройстве, откройте его заново. Для контактов сохраняется последняя отправленная версия.
 
-## Обновление с версий 0.1–0.5
+## Обновление с версий 0.1–0.6
 
 В каталоге проекта сохраните дамп PostgreSQL вне репозитория и проверьте, что читается его оглавление. Дамп содержит конфиденциальные данные. Для полной резервной копии сохраните также ключи и параметры окружения отдельно.
 
@@ -95,7 +104,7 @@ docker compose up -d --build
 
 ### Предупреждение Docker Compose о Buildx
 
-Если Compose v2 выводит `Docker Compose is configured to build using Bake, but buildx isn’t installed`, проверьте результат сборки и `docker compose ps -a`. При необходимости для одного запуска используйте `COMPOSE_BAKE=false docker compose up -d --build`. Наличие плагина проверяется командой `docker buildx version`.
+Если Compose v2 выводит `Docker Compose is configured to build using Bake, but buildx isn’t installed`, проверьте результат сборки и `docker compose ps -a`. Если контейнеры успешно запустились, повторная сборка не требуется. Наличие плагина проверяется командой `docker buildx version`.
 
 ## Обслуживание
 
@@ -134,6 +143,8 @@ npm run dev
 ## English
 
 Bazaltix CRM is a self-hosted service desk for small teams, built from BookMe. Run `docker compose up -d --build`, open [registration](http://127.0.0.1:8080/register) and create your organization. Add staff under Team, then assign work from the Orders board. Each self-registration creates a separate organization. To switch the interface language, open Настройки and select English.
+
+Owners can filter Reports by date and current assignee, then export a five-sheet XLSX in the browser. Order counts use creation dates and current stages. Cash totals use transaction dates, even for older orders.
 
 The personal inbox tracks order assignments, schedule changes, cancellations, upcoming and overdue work. Owners can also enable low-stock alerts. In-app notifications work without Telegram.
 

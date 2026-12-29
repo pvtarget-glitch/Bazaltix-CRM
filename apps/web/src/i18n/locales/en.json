@@ -357,6 +357,24 @@
   "validation": "Validation error",
   "serverError": "Server error"
  },
+ "reports": {
+  "title": "Reports",
+  "summary": "Summary",
+  "period": "Period",
+  "zone": "Time zone",
+  "basis": "Orders use creation date and current stage. Cash flows use transaction date. Figures are attributed to the current assignee.",
+  "days": "Daily",
+  "created": "Orders created",
+  "limit": "Limit the period to 366 days and 20,000 rows of each type.",
+  "failed": "Unable to create the workbook.",
+  "last": "{n} days",
+  "month": "This month",
+  "empty": "No orders or transactions in this period.",
+  "export": "Download Excel",
+  "byTeam": "By employee",
+  "date": "Date",
+  "more": "Show all days"
+},
  "inbox": {
   "title": "Notifications",
   "settings": "Preferences",
