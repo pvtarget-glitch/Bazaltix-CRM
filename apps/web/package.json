@@ -1,0 +1,28 @@
+{
+  "name": "web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@vueuse/core": "^10.7.2",
+    "axios": "^1.6.5",
+    "date-fns": "^3.3.1",
+    "pinia": "^2.1.7",
+    "socket.io-client": "^4.6.2",
+    "vue": "^3.4.0",
+    "vue-i18n": "^11.2.8",
+    "vue-router": "^4.3.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.3",
+    "autoprefixer": "^10.4.17",
+    "postcss": "^8.4.33",
+    "typescript": "~5.9.3",
+    "vite": "^5.0.12",
+    "vue-tsc": "^3.4.5"
+  }
+}

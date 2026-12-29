@@ -1,0 +1,385 @@
+{
+ "common": {
+  "loading": "Loading...",
+  "save": "Save",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "edit": "Edit",
+  "add": "Add",
+  "reset": "Reset",
+  "close": "Close",
+  "confirm": "Confirm",
+  "back": "Back",
+  "next": "Next",
+  "search": "Search",
+  "filter": "Filter",
+  "actions": "Actions",
+  "yes": "Yes",
+  "no": "No",
+  "or": "or",
+  "minute": "minute | minutes",
+  "hour": "hour | hours",
+  "day": "day | days"
+ },
+ "auth": {
+  "login": "Login",
+  "register": "Register",
+  "logout": "Logout",
+  "email": "Email",
+  "password": "Password",
+  "name": "Name",
+  "confirmPassword": "Confirm Password",
+  "forgotPassword": "Forgot password?",
+  "noAccount": "Don't have an account?",
+  "haveAccount": "Already have an account?",
+  "signIn": "Sign In",
+  "signUp": "Sign Up",
+  "loginSubtitle": "Sign in to your workspace",
+  "registerSubtitle": "Create organization",
+  "emailPlaceholder": "email{'@'}example.com",
+  "passwordPlaceholder": "••••••••",
+  "namePlaceholder": "Anna Smith",
+  "passwordMinLength": "Min. 8 characters",
+  "loggingIn": "Logging in...",
+  "createAccount": "Create account",
+  "errors": {
+   "invalidCredentials": "Invalid email or password",
+   "emailExists": "Email already in use",
+   "passwordMismatch": "Passwords don't match",
+   "requiredFields": "Please fill all required fields",
+   "registrationFailed": "Registration Error"
+  }
+ },
+ "nav": {
+  "dashboard": "Schedule",
+  "bookings": "Bookings",
+  "clients": "Clients",
+  "services": "Services",
+  "slots": "All Slots",
+  "schedule": "Schedule Settings",
+  "bot": "Telegram Bot",
+  "settings": "Settings",
+  "appName": "Service & bookings",
+  "masterRole": "Master"
+ },
+ "dashboard": {
+  "title": "Schedule",
+  "today": "Today",
+  "prevMonth": "Previous month",
+  "nextMonth": "Next month",
+  "addSlot": "Add Slot",
+  "todayBookings": "Bookings Today",
+  "pendingBookings": "Pending Confirmation",
+  "freeSlots": "Free Slots",
+  "weekSlots": "Slots This Week",
+  "monthName": "Month",
+  "slotsName": "slots",
+  "hasSlots": "Have slots",
+  "partiallyBooked": "Partially filled",
+  "dayFull": "The day is full",
+  "slots": "Slots",
+  "noSlotsThisDay": "No slots this day",
+  "pendingConfirmation": "Pending Confirmation",
+  "slotModal": {
+   "title": "New Slot",
+   "dateTime": "Date & Time",
+   "duration": "Duration (minutes)",
+   "note": "Note (optional)",
+   "create": "Create"
+  },
+  "slotStatuses": {
+   "free": "Free",
+   "booked": "Booked",
+   "blocked": "Blocked"
+  },
+  "confirmBooking": "Confirm booking",
+  "cancelBooking": "Cancel booking",
+  "cancelReason": "Cancellation reason (optional):",
+  "errors": {
+   "createSlotFailed": "Failed to create slot"
+  },
+  "at": "at",
+  "min": "min",
+  "optional": "optional",
+  "deleteSlotConfirm": "Delete slot?",
+  "weekTemplate": "Weekly template",
+  "weekTemplateHint": "Configure your regular schedule — slots will be generated automatically",
+  "applying": "Applying...",
+  "apply": "Apply",
+  "dayNames": {
+   "mon": "Mon",
+   "tue": "Tue",
+   "wed": "Wed",
+   "thu": "Thu",
+   "fri": "Fri",
+   "sat": "Sat",
+   "sun": "Sun"
+  }
+ },
+ "bookings": {
+  "title": "Bookings",
+  "noBookings": "No bookings",
+  "min": "min",
+  "filters": {
+   "all": "All",
+   "pending": "Pending",
+   "confirmed": "Confirmed",
+   "cancelled": "Cancelled"
+  },
+  "table": {
+   "client": "Client",
+   "service": "Service",
+   "dateTime": "Date & Time",
+   "duration": "Duration",
+   "status": "Status",
+   "actions": "Actions"
+  },
+  "statuses": {
+   "pending": "⏳ Pending",
+   "confirmed": "✅ Confirmed",
+   "cancelledByClient": "❌ Cancelled by client",
+   "cancelledByMaster": "❌ You cancelled",
+   "completed": "✔ Completed"
+  }
+ },
+ "clients": {
+  "title": "Clients",
+  "noClients": "No clients",
+  "totalClients": "Total clients",
+  "search": "Search by name or username...",
+  "phone": "Phone",
+  "phoneShort": "Phone",
+  "table": {
+   "name": "Name",
+   "contact": "Contact",
+   "phone": "Phone",
+   "bookingsCount": "Bookings",
+   "lastVisit": "Added",
+   "actions": "Actions"
+  },
+  "viewBookings": "Bookings",
+  "addNote": "Add Note"
+ },
+ "services": {
+  "title": "Services",
+  "noServices": "No services",
+  "addService": "Add Service",
+  "editService": "Edit Service",
+  "deleteConfirm": "Delete this service?",
+  "min": "min",
+  "currency": "$",
+  "color": "Color",
+  "namePlaceholder": "Classic manicure",
+  "descriptionPlaceholder": "Optional",
+  "form": {
+   "name": "Name",
+   "description": "Description",
+   "price": "Price",
+   "duration": "Duration (minutes)",
+   "isActive": "Active"
+  },
+  "table": {
+   "name": "Service",
+   "duration": "Duration",
+   "price": "Price",
+   "status": "Status",
+   "actions": "Actions"
+  },
+  "status": {
+   "active": "✓ Active",
+   "inactive": "Inactive"
+  }
+ },
+ "slots": {
+  "title": "All Slots",
+  "delete": "Delete",
+  "deleteZero": "Delete 0 slots",
+  "slotsCount": "slots",
+  "min": "min",
+  "noSlots": "No slots found",
+  "deleteOneConfirm": "Delete slot?",
+  "deleteConfirm": "Delete selected slots? (Bookings won't be deleted)",
+  "filters": {
+   "all": "All",
+   "free": "Free",
+   "booked": "Booked",
+   "blocked": "Blocked"
+  },
+  "dateRange": "Date Range",
+  "from": "From",
+  "to": "To",
+  "apply": "Apply",
+  "summary": {
+   "total": "Total",
+   "free": "Free",
+   "booked": "Booked",
+   "blocked": "Blocked",
+   "selected": "Selected"
+  },
+  "deleteSelected": "Delete {count} slot | Delete {count} slots",
+  "table": {
+   "select": "Select",
+   "date": "Date",
+   "time": "Time",
+   "duration": "Duration",
+   "service": "Service",
+   "client": "Client",
+   "status": "Status"
+  },
+  "statuses": {
+   "free": "✓ Free",
+   "booked": "📅 Booked",
+   "blocked": "🚫 Blocked"
+  }
+ },
+ "schedule": {
+  "title": "Schedule Settings",
+  "description": "Configure automatic slot creation by day of week",
+  "workingDaysTitle": "Working Days and Hours",
+  "workingHours": "Working Hours",
+  "horizonTitle": "Planning Horizon",
+  "horizonDescription": "How many days ahead to generate slots when applying template",
+  "daysAhead": "days ahead",
+  "days": "days",
+  "min": "min",
+  "hours": "hours",
+  "slotsCount": "slots",
+  "slotsOnCalculation": "Number of slots in calculations",
+  "saving": "Saving...",
+  "daysOfWeek": {
+   "monday": "Monday",
+   "tuesday": "Tuesday",
+   "wednesday": "Wednesday",
+   "thursday": "Thursday",
+   "friday": "Friday",
+   "saturday": "Saturday",
+   "sunday": "Sunday"
+  },
+  "form": {
+   "active": "Active",
+   "inactive": "Day Off",
+   "startTime": "Start",
+   "endTime": "End",
+   "slotDuration": "Slot Duration (min)"
+  },
+  "actions": {
+   "save": "Save Schedule",
+   "reset": "Reset",
+   "applyTemplate": "Create slots for {days} days"
+  },
+  "success": "Schedule saved",
+  "created": "Created {count} slots"
+ },
+ "bot": {
+  "title": "Telegram Bot",
+  "acceptingBookings": "accepting bookings",
+  "connectDescription": "Connect bot token to start accepting bookings via Telegram",
+  "active": "ACTIVE",
+  "offline": "OFFLINE",
+  "connectTitle": "Connect Bot",
+  "connectHint": "Create a bot via",
+  "connecting": "Connecting...",
+  "managementTitle": "Bot Management",
+  "botManagement": "Bot Management",
+  "botUsername": "Bot Username",
+  "clientLink": "Client Link",
+  "shareLink": "📱 Share the link with clients — they can book directly in Telegram",
+  "shareLinkShort": "Share Link",
+  "previewTitle": "How clients see the bot",
+  "clientPreview": "How clients see the bot",
+  "error": "Error",
+  "status": {
+   "running": "Bot is running",
+   "stopped": "Bot is stopped"
+  },
+  "form": {
+   "token": "Bot Token",
+   "tokenPlaceholder": "Get token from {'@'}BotFather",
+   "chatId": "Your Telegram ID",
+   "chatIdPlaceholder": "For receiving notifications",
+   "getChatId": "Get your ID",
+   "getChatIdHint": "Message {'@'}userinfobot in Telegram"
+  },
+  "actions": {
+   "save": "Save Settings",
+   "start": "Start Bot",
+   "stop": "Stop Bot"
+  },
+  "info": {
+   "title": "How to set up the bot",
+   "step1": "Create a bot via {'@'}BotFather in Telegram",
+   "step2": "Copy the token you receive",
+   "step3": "Paste the token in the field above",
+   "step4": "Get your Telegram ID from {'@'}userinfobot",
+   "step5": "Save settings and start the bot"
+  },
+  "success": {
+   "saved": "Settings saved",
+   "started": "Bot started",
+   "stopped": "Bot stopped"
+  },
+  "preview": {
+   "greeting": "👋 Hello! I'm a booking bot.",
+   "selectAction": "Choose an action:",
+   "book": "Book Appointment",
+   "myBookings": "My Bookings",
+   "help": "Help",
+   "selectDate": "Select a date:",
+   "availableTime": "Available time:",
+   "mon13": "Mon, Feb 13",
+   "tue14": "Tue, Feb 14",
+   "thu17": "Thu, Feb 17",
+   "min": "min"
+  }
+ },
+ "settings": {
+  "title": "Settings",
+  "profile": "Profile",
+  "language": "Language",
+  "languages": {
+   "ru": "Русский",
+   "en": "English"
+  },
+  "form": {
+   "name": "Name",
+   "email": "Email",
+   "phone": "Phone",
+   "description": "Description"
+  },
+  "success": "Settings saved"
+ },
+ "errors": {
+  "general": "An error occurred",
+  "network": "Network error",
+  "unauthorized": "Authorization required",
+  "forbidden": "Access denied",
+  "notFound": "Not found",
+  "validation": "Validation error",
+  "serverError": "Server error"
+ },
+ "crm": {
+  "organization": "Organization",
+  "orders": "Orders",
+  "team": "Team",
+  "owner": "Owner",
+  "staff": "Staff",
+  "addOrder": "New order",
+  "title": "Work description",
+  "customer": "Customer",
+  "phone": "Phone",
+  "assignee": "Assigned to",
+  "create": "Create",
+  "new": "New",
+  "active": "In progress",
+  "done": "Done",
+  "cancelled": "Cancelled",
+  "addStaff": "Add employee",
+  "disable": "Disable",
+  "confirm": "Disable this account and stop its bot?",
+  "empty": "No orders",
+  "error": "Operation failed",
+  "search": "Search orders and customers",
+  "newClient": "New customer",
+  "disabled": "Disabled"
+ }
+}

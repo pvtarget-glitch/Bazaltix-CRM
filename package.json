@@ -1,0 +1,17 @@
+{
+  "name": "bazaltix-crm",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "dev": "concurrently \"npm run dev -w api\" \"npm run dev -w web\"",
+    "test": "node --test tests/*.test.cjs"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "version": "0.1.0"
+}

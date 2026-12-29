@@ -1,0 +1,68 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {randomUUID} = require('node:crypto');
+const {NestFactory} = require('@nestjs/core');
+const {ValidationPipe, ClassSerializerInterceptor} = require('@nestjs/common');
+const {Reflector} = require('@nestjs/core');
+const {AppModule} = require('../apps/api/dist/app.module');
+const {BookingsService} = require('../apps/api/dist/modules/bookings/bookings.service');
+
+test('tenant access, order lifecycle and booking concurrency', async t => {
+  assert.equal(process.env.CRM_TEST, '1', 'Use disposable PostgreSQL and Redis only');
+  const app = await NestFactory.create(AppModule,{logger:['error']});
+  app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
+  app.useGlobalPipes(new ValidationPipe({whitelist:true,forbidNonWhitelisted:true,transform:true}));
+  await app.listen(0,'127.0.0.1');
+  t.after(() => app.close());
+  const base = await app.getUrl();
+  async function call(path, auth, data, expected, method=data?'POST':'GET') {
+    const res = await fetch(base+'/'+path,{method,headers:{
+      'Content-Type':'application/json', Authorization:'Bearer '+auth?.accessToken
+    },body:JSON.stringify(data)});
+    const result = await res.json();
+    assert.equal(res.status,expected??(data?201:200),path+' '+(result.message||''));
+    assert.equal('passwordHash' in result || 'telegramBotToken' in result, false);
+    return result;
+  }
+  const credentials = () => ({name:'Demo',email:randomUUID()+'@example.org',password:randomUUID()});
+  const owner = await call('auth/register',null,{...credentials(),organization:'Studio'});
+  const other = await call('auth/register',null,{...credentials(),organization:'Other'});
+  const person=credentials();
+  const staffId=(await call('team/members',owner,person)).id;
+  const staff=await call('auth/login',null,{email:person.email,password:person.password},200);
+  await t.test('staff cannot change roles, owner controls team',async()=>{
+    assert.equal((await call('team',staff)).members.length,2);
+    assert.equal((await call('team',other)).members.length,1);
+    await call('team/members',staff,credentials(),403);
+    await call('masters/me',staff,{role:'owner'},400,'PATCH');
+    await call('masters/me',staff);
+  });
+  await t.test('clients and orders stay within organization',async()=>{
+    const order=await call('team/orders',owner,{title:'Repair',name:'Alex',assigneeId:staffId});
+    assert.equal((await call('clients',other)).length,0);
+    await call('clients/'+order.clientId,other,undefined,404,'GET');
+    await call('team/orders',other,{title:'Private',clientId:order.clientId,assigneeId:other.master.id},404);
+    await call('team/orders',other,{title:'Repair',name:'Test',assigneeId:staffId},404);
+    await call('team/orders/'+order.id,other,{stage:'done'},404,'PATCH');
+    await call('team/orders/'+order.id,staff,{stage:'active'},200,'PATCH');
+    assert.equal((await call('team',owner)).orders[0].stage,'active');
+  });
+  await t.test('two requests book one slot, cancellation allows rebooking',async()=>{
+    const slot=await call('slots',owner,{startsAt:new Date(Date.now()+3600000).toISOString()});
+    const bookings=app.get(BookingsService);
+    const book=()=>bookings.create(owner.master.id,{slotId:slot.id,clientTelegramId:'123',clientFirstName:'Demo'});
+    const results=await Promise.allSettled([book(),book()]);
+    assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+    assert.equal(results.find(r=>r.status==='rejected').reason.getStatus(),409);
+    const id=results.find(r=>r.status==='fulfilled').value.id;
+    await call('bookings/'+id,other,undefined,404);
+    assert.equal('telegramBotToken' in (await call('bookings/'+id,owner)).slot.master,false);
+    await bookings.cancelByClient(owner.master.id,id,'123');
+    assert.notEqual((await book()).id,id);
+  });
+  await t.test('disabled employee loses access',async()=>{
+    await call('team/members/'+staffId+'/disable',other,{},404,'PATCH');
+    await call('team/members/'+staffId+'/disable',owner,{},200,'PATCH');
+    await call('team',staff,undefined,401);
+  });
+});

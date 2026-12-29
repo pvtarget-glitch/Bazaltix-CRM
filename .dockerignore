@@ -1,0 +1,11 @@
+**
+!package*.json
+!apps
+!apps/**
+!docker
+!docker/**
+**/node_modules
+**/dist
+**/.env*
+**/*.tsbuildinfo
+**/*.log
