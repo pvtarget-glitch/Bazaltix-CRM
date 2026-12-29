@@ -146,7 +146,7 @@
   "title": "Clients",
   "noClients": "No clients",
   "totalClients": "Total clients",
-  "search": "Search by name or username...",
+  "search": "Name, phone or Telegram",
   "phone": "Phone",
   "phoneShort": "Phone",
   "table": {
@@ -358,6 +358,19 @@
   "serverError": "Server error"
  },
  "crm": {
+  "order": "Order",
+  "description": "Work description",
+  "status": "Status",
+  "lastName": "Last name",
+  "notes": "Team notes",
+  "discard": "Discard unsaved changes?",
+  "conflict": "The order has changed. Reopen this card.",
+  "readOnly": "Only the owner and assigned staff member can edit this order.",
+  "history": "Order history",
+  "noEvents": "No changes yet",
+  "created": "Order created",
+  "edited": "Description updated",
+  "personalBot": "Personal bot · {name}. Bookings go to your schedule. Each team member connects their own bot.",
   "organization": "Organization",
   "orders": "Orders",
   "team": "Team",

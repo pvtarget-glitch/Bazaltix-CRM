@@ -4,10 +4,12 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import api from '@/api'
+import CrmCard from '@/components/CrmCard.vue'
+const card = ref<InstanceType<typeof CrmCard>>()
 
 type Person = {id:string; name:string; isActive:boolean; role:'owner'|'staff'}
 type Customer = {id:string; firstName:string; lastName?:string; phone?:string}
-type Order = {id:string; title:string; stage:string; clientId:string; assigneeId:string}
+type Order = {id:string; title:string; stage:string; revision:number; clientId:string; assigneeId:string}
 const { t } = useI18n()
 const route = useRoute()
 const me = useAuthStore().master
@@ -44,6 +46,7 @@ async function run(action?:()=>Promise<unknown>) {
     modal.value?.close()
     await load()
   } catch (e:any) {
+    if(e.response?.status===409) { error.value=t("crm.conflict"); await load(); return }
     error.value = e.response?.data?.message || t('crm.error')
   } finally { busy.value = false }
 }
@@ -56,7 +59,7 @@ function move(o:Order, event:Event) {
   const el=event.target as HTMLSelectElement
   const stage=el.value
   el.value=o.stage
-  run(() => api.patch('/team/orders/'+o.id,{stage}))
+  run(() => api.patch('/team/orders/'+o.id,{stage,revision:o.revision}))
 }
 function disable(id:string) {
   if (confirm(t('crm.confirm'))) run(() => api.patch('/team/members/'+id+'/disable'))
@@ -67,6 +70,7 @@ watch(team,()=>{ search.value=''; modal.value?.close(); run() })
 
 <template>
   <section class="workspace">
+    <CrmCard ref="card" @saved="run()" />
     <header>
       <div><small>{{org}}</small><h1>{{ t(team?'crm.team':'crm.orders') }}</h1></div>
       <button v-if="!team || me.role==='owner'" :disabled="busy" @click="error=''; modal?.showModal()">
@@ -87,7 +91,7 @@ watch(team,()=>{ search.value=''; modal.value?.close(); run() })
         <section v-for="stage in stages" :key="stage">
           <h3>{{t('crm.'+stage)}} · {{visible.filter(o=>o.stage===stage).length}}</h3>
           <article v-for="o in visible.filter(x=>x.stage===stage)" :key="o.id">
-            <b>{{o.title}}</b>
+            <button class="details" @click="card?.open('order',o.id)">{{o.title}} ↗</button>
             <p>{{ label(people.get(o.clientId)) }}</p>
             <small>{{ names.get(o.assigneeId) }}</small>
             <select :value="o.stage" :aria-label="o.title" :disabled="busy || (me.role!=='owner' && o.assigneeId!==me.id)" @change="move(o,$event)">
@@ -142,6 +146,7 @@ button:hover{border-color:var(--accent2)}
 .board section:nth-child(2){--dot:#f5c04a}.board section:nth-child(3){--dot:#34d399}.board section:last-child{--dot:#8590a1}
 h3{font-size:15px;margin-bottom:18px}h3:before{content:'';display:inline-block;background:var(--dot);border-radius:50%;width:9px;height:9px;margin-right:8px}
 article,dialog{padding:16px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text);margin-bottom:12px}
+button.details{background:transparent;padding:3px 0;text-align:left;width:100%;overflow-wrap:anywhere;color:#c4b5fd}
 article select{margin-top:16px;font-size:13px}
 dialog{margin:auto;width:min(94vw,445px);padding:24px}
 dialog::backdrop{background:#000a}label{display:block;margin:16px 0}label input,label select{display:block;margin-top:6px}

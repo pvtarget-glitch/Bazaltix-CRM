@@ -6,7 +6,7 @@
 
     <div class="content">
 
-      <!-- Status card -->
+      <p style="margin-bottom:18px;color:#b9bfd2">{{ t('crm.personalBot',{name:auth.master?.name}) }}</p>
       <div class="status-card" :class="{ running: status?.isRunning }">
         <div class="status-icon">{{ status?.isRunning ? '🤖' : '⚙️' }}</div>
         <div>

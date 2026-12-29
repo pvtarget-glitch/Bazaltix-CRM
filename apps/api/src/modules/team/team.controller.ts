@@ -1,8 +1,8 @@
 import { EventsGateway } from '../notifications/events.gateway';
 import { Body, Controller, Get, Post, Param, Patch, UseGuards, ForbiddenException,
   NotFoundException, ConflictException, ParseUUIDPipe, BadRequestException } from '@nestjs/common';
-import { IsIn, IsString, MinLength, MaxLength, IsEmail, IsUUID, IsOptional, Matches } from 'class-validator';
-import { DataSource } from 'typeorm';
+import { IsInt, Min, ValidateIf, IsIn, IsString, MinLength, MaxLength, IsEmail, IsUUID, IsOptional, Matches } from 'class-validator';
+import { EntityManager, DataSource } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import { CurrentMaster } from '../../common/decorators/current-master.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -23,8 +23,13 @@ class OrderDto {
   @IsOptional() @IsString() @MaxLength(80) name?: string;
   @IsOptional() @IsString() @MaxLength(32) phone?: string;
 }
-class StageDto {
-  @IsIn([...stages]) stage: Stage;
+class EditOrder {
+  @ValidateIf((_,v)=>v!==undefined) @IsInt() @Min(1) revision?: number;
+  @ValidateIf((_,v)=>v!==undefined) @IsUUID() assigneeId?: string;
+  @ValidateIf((_,v)=>v!==undefined) @IsString() @Matches(/\S/) @MaxLength(150) title?: string;
+  @ValidateIf((_,v)=>v!==undefined) @IsString() @MaxLength(4000) description?: string;
+  @ValidateIf((_,v)=>v!==undefined)
+  @IsIn([...stages]) stage?: Stage;
 }
 
 @Controller('team')
@@ -82,16 +87,59 @@ export class TeamController {
         ? await tx.findOneBy(Client, {id:dto.clientId, organizationId})
         : await tx.save(Client, {organizationId,firstName:dto.name!.trim(),phone:dto.phone?.trim()});
       if (!client) throw new NotFoundException('Client unavailable');
-      return tx.save(WorkOrder, {organizationId, title:dto.title.trim(),
+      const order = await tx.save(WorkOrder, {organizationId, title:dto.title.trim(),
         assigneeId:assignee.id, clientId:client.id});
+      await this.record(tx, order.id, me.name, {created:true, assignee:assignee.name, stage:'new'});
+      return order;
     });
   }
 
+  private record(tx: EntityManager, id: string, actor: string, changes: Record<string,unknown>) {
+    return tx.query('INSERT INTO order_events ("orderId",actor,changes) VALUES ($1,$2,$3)',
+      [id, actor, JSON.stringify(changes)]);
+  }
+
+  @Get('orders/:id')
+  async detail(@CurrentMaster() me: Master, @Param('id', ParseUUIDPipe) id:string) {
+    const order = await this.db.manager.findOne(WorkOrder, {
+      where:{id, organizationId:me.organizationId}, relations:{client:true}
+    });
+    if (!order) throw new NotFoundException();
+    const history = await this.db.query(
+      'SELECT id, actor, changes, "createdAt" FROM order_events WHERE "orderId"=$1 ORDER BY id DESC', [id]);
+    const members = await this.db.manager.find(Master, {where:{organizationId:me.organizationId},
+      select:["id","name","isActive"], order:{name:"ASC"}});
+    return {...order, history, members};
+  }
+
   @Patch('orders/:id')
-  async change(@CurrentMaster() me: Master, @Param('id', ParseUUIDPipe) id:string, @Body() dto:StageDto) {
-    const result = await this.db.manager.update(WorkOrder, {id, organizationId:me.organizationId,
-      ...(me.role === 'owner' ? {} : {assigneeId:me.id})}, {stage:dto.stage});
-    if (!result.affected) throw new NotFoundException();
-    return {id, stage:dto.stage};
+  async change(@CurrentMaster() me: Master, @Param('id', ParseUUIDPipe) id:string, @Body() dto:EditOrder) {
+    if (dto.assigneeId !== undefined && me.role !== 'owner') throw new ForbiddenException();
+    const organizationId = me.organizationId;
+    return this.db.transaction(async tx => {
+      const order = await tx.findOne(WorkOrder, {where:{id, organizationId},lock:{mode:'pessimistic_write'}});
+      if (!order || (me.role !== 'owner' && order.assigneeId !== me.id)) throw new NotFoundException();
+      if (dto.revision !== undefined && order.revision !== dto.revision) throw new ConflictException();
+      const changes: Record<string,string> = {};
+      if (dto.assigneeId && dto.assigneeId !== order.assigneeId) {
+        const member = await tx.findOne(Master,{where:{id:dto.assigneeId,organizationId,isActive:true},
+          lock:{mode:'pessimistic_read'}});
+        if (!member) throw new NotFoundException();
+        order.assigneeId = member.id;
+        changes.assignee = member.name;
+      }
+      if (dto.stage && dto.stage !== order.stage) changes.stage = order.stage = dto.stage;
+      if (dto.title && dto.title.trim() !== order.title) changes.title = order.title = dto.title.trim();
+      if (dto.description !== undefined && dto.description.trim() !== order.description) {
+        order.description = dto.description.trim();
+        changes.description = 'edited';
+      }
+      if (Object.keys(changes).length) {
+        order.revision++;
+        await tx.save(order);
+        await this.record(tx,id,me.name,changes);
+      }
+      return order;
+    });
   }
 }

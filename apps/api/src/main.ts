@@ -46,8 +46,8 @@ async function bootstrap() {
   if (process.env.NODE_ENV !== 'production') {
     const config = new DocumentBuilder()
       .setTitle('Bazaltix CRM API')
-      .setDescription('Telegram booking system API')
-      .setVersion('0.1.0')
+      .setDescription('Service orders, clients and bookings')
+      .setVersion('0.2.0')
       .addBearerAuth()
       .build();
     const document = SwaggerModule.createDocument(app, config);

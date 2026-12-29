@@ -1,5 +1,6 @@
 <template>
   <div class="page">
+    <CrmCard ref="card" @saved="load" />
     <div class="topbar">
       <h1>{{ t('clients.title') }}</h1>
       <div class="search-wrap">
@@ -10,7 +11,8 @@
     <div class="content">
       <div class="card">
         <div v-if="loading" class="empty">{{ t('common.loading') }}</div>
-        <div v-else-if="!filtered.length" class="empty">{{ t('clients.noClients') }}</div>
+        <div v-else-if="failed" role="alert">{{t('crm.error')}}</div>
+        <div v-else-if="!filtered.length"  class="empty">{{ t('clients.noClients') }}</div>
         <table v-else>
           <thead>
             <tr>
@@ -28,7 +30,7 @@
                   <div class="avatar" :style="{ background: avatarColor(c.firstName) }">
                     {{ initials(c) }}
                   </div>
-                  <div class="client-name">{{ c.firstName }} {{ c.lastName }}</div>
+                  <button class="client-name" @click="card?.open('client',c.id)">{{ c.firstName }} {{ c.lastName }} ↗</button>
                 </div>
               </td>
               <td :data-label="t('clients.table.contact')">
@@ -53,6 +55,8 @@
 import { ref, computed, onMounted } from 'vue'
 import { format } from 'date-fns'
 import api from '@/api'
+import CrmCard from '@/components/CrmCard.vue'
+const card = ref<InstanceType<typeof CrmCard>>()
 import { useI18n } from 'vue-i18n'
 import { getDateLocale } from '@/i18n/dateLocale'
 
@@ -68,6 +72,7 @@ const filtered = computed(() => {
   const q = search.value.toLowerCase()
   return clients.value.filter(c =>
     `${c.firstName} ${c.lastName}`.toLowerCase().includes(q) ||
+    c.phone?.includes(q) ||
     c.username?.toLowerCase().includes(q)
   )
 })
@@ -77,12 +82,16 @@ function initials(c: any) { return `${c.firstName?.[0] || ''}${c.lastName?.[0] |
 const colors = ['#7c6aff','#34d399','#f5c04a','#f87171','#29b6f6']
 function avatarColor(name: string) { return colors[name?.charCodeAt(0) % colors.length] }
 
-onMounted(async () => {
+const failed = ref(false)
+async function load() {
+  failed.value = false
+  try {
   loading.value = true
   const res = await api.get('/clients')
   clients.value = res.data
-  loading.value = false
-})
+  } catch { failed.value=true } finally { loading.value=false }
+}
+onMounted(load)
 </script>
 
 <style scoped>
@@ -102,7 +111,7 @@ tbody tr:hover { background: rgba(255,255,255,0.02); }
 tbody td { padding: 13px 16px; font-size: 13px; color: #c2c5d6; vertical-align: middle; }
 .client-info { display: flex; align-items: center; gap: 10px; }
 .avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; }
-.client-name { font-weight: 500; color: #f0f0f5; }
+.client-name { background:transparent;border:0;cursor:pointer;text-align:left;overflow-wrap:anywhere;font:inherit;font-weight: 500; color: #f0f0f5; }
 .username { color: #29b6f6; }
 .muted { color: #7a7f94; }
 

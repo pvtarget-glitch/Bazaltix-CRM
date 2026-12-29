@@ -17,6 +17,8 @@ export class WorkOrder {
   @PrimaryGeneratedColumn('uuid') id: string;
   @Column('uuid') organizationId: string;
   @Column() title: string;
+  @Column({type:"text",default:""}) description: string;
+  @Column({default:1}) revision: number;
   @Column({type: 'enum', enum: [...stages], default:'new'}) stage: Stage;
   @ManyToOne(() => Client, {nullable:false}) client: Client;
   @Column('uuid') clientId: string;

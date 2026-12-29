@@ -47,6 +47,32 @@ test('tenant access, order lifecycle and booking concurrency', async t => {
     await call('team/orders/'+order.id,staff,{stage:'active'},200,'PATCH');
     assert.equal((await call('team',owner)).orders[0].stage,'active');
   });
+  await t.test('contact card, history and reassignment respect roles and revisions',async()=>{
+    const order=await call('team/orders',owner,{title:'Service',name:'Alex',assigneeId:staffId});
+    const path='team/orders/'+order.id;
+    const client='clients/'+order.clientId;
+    const fields={firstName:'Alex',lastName:'Smith',phone:'123',notes:'Call first'};
+    await call(client,other,fields,404,'PATCH');
+    await call(client,staff,{...fields,organizationId:randomUUID()},400,'PATCH');
+    const customer=await call(client,owner,fields,200,'PATCH');
+    assert.equal(customer.orders[0].id,order.id);
+    assert.equal(customer.notes,fields.notes);
+    await call(path,other,undefined,404);
+    await call(path,staff,{assigneeId:owner.master.id},403,'PATCH');
+    await call(path,owner,{assigneeId:other.master.id},404,'PATCH');
+    await call(path,staff,{description:'Check',revision:1},200,'PATCH');
+    await call(path,owner,{stage:'done',revision:1},409,'PATCH');
+    await call(path,owner,{assigneeId:owner.master.id,revision:2},200,'PATCH');
+    await call(path,staff,{stage:'done'},404,'PATCH');
+    const data=await call(path,staff);
+    assert.equal(data.revision,3);
+    assert.equal(data.client.phone,'123');
+    assert.equal(data.history.length,3);
+    assert.equal(data.history[0].changes.assignee,owner.master.name);
+    assert.equal(data.history[1].changes.description,'edited');
+    assert.equal(data.history[2].changes.created,true);
+    assert.equal(data.members.length,2);
+  });
   await t.test('two requests book one slot, cancellation allows rebooking',async()=>{
     const slot=await call('slots',owner,{startsAt:new Date(Date.now()+3600000).toISOString()});
     const bookings=app.get(BookingsService);

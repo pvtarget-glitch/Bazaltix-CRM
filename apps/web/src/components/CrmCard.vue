@@ -1,0 +1,147 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import api from '@/api'
+import { useAuthStore } from '@/stores/auth'
+
+type Kind = 'order' | 'client'
+type Contact = {id:string;firstName:string;lastName:string;phone:string;notes:string}
+type Summary = {id:string;title:string;stage:string;createdAt:string}
+type Entry = {id:string;createdAt:string;actor:string;changes:Record<string,string>}
+type Order = Summary & {
+  client:Contact; revision:number; description:string; assigneeId:string
+  members:{id:string;name:string;isActive:boolean}[]; history:Entry[]
+}
+const emit = defineEmits(['saved'])
+const {t,locale} = useI18n()
+const me = useAuthStore().master
+const modal = ref<HTMLDialogElement>()
+const order = ref<Order>()
+const client = ref<Contact & {orders:Summary[]}>()
+const busy = ref(false)
+const error = ref('')
+const editable = ref(false)
+const date = (value:string) => new Date(value).toLocaleString(locale.value,{dateStyle:'medium',timeStyle:'short'})
+const heading = computed(()=>t(order.value?'crm.order':'crm.customer'))
+let original = ''
+function fields() {
+  if (order.value) {
+    const {title,description,stage,assigneeId,revision} = order.value
+    return {title,description,stage,revision,...(me.role==='owner'?{assigneeId}:{})}
+  }
+  if (client.value) {
+    const {firstName,lastName,phone,notes} = client.value
+    return {firstName,lastName:lastName||'',phone:phone||'',notes:notes||''}
+  }
+}
+function discard() {
+  return !busy.value && (original===JSON.stringify(fields()) || confirm(t('crm.discard')))
+}
+async function open(kind:Kind,id:string) {
+  if (modal.value?.open && !discard()) return
+  busy.value=true
+  error.value=''
+  order.value=undefined
+  client.value=undefined
+  modal.value?.showModal()
+  modal.value?.scrollTo(0,0)
+  try {
+    if (kind==='order') {
+      const {data} = await api.get<Order>('/team/orders/'+id)
+      order.value=data
+      editable.value=me.role==='owner'||data.assigneeId===me.id
+    } else {
+      client.value=(await api.get('/clients/'+id)).data
+      editable.value=true
+    }
+  } catch { error.value=t('crm.error') }
+  finally { original=JSON.stringify(fields()); busy.value=false }
+}
+async function save() {
+  if (busy.value || !editable.value) return
+  busy.value=true
+  try {
+    await api.patch(order.value?'/team/orders/'+order.value.id:'/clients/'+client.value!.id,fields())
+    modal.value?.close()
+    emit('saved')
+  } catch(e:any) {
+    error.value=t(e.response?.status===409?'crm.conflict':'crm.error')
+  } finally { busy.value=false }
+}
+defineExpose({open})
+</script>
+
+<template>
+  <dialog ref="modal" aria-labelledby="card-heading" @cancel.prevent="discard() && modal?.close()">
+    <header>
+      <h2 id="card-heading">{{busy && !fields()?t('common.loading'):heading}}</h2>
+      <button type="button" :aria-label="t('common.close')" @click="discard() && modal?.close()">×</button>
+    </header>
+    <form @submit.prevent="save">
+      <template v-if="order">
+        <small>{{date(order.createdAt)}}</small>
+        <button type="button" class="link" @click="open('client',order.client.id)">
+          {{order.client.firstName}} {{order.client.lastName}} {{order.client.phone}} ↗
+        </button>
+        <fieldset :disabled="busy || !editable">
+          <label>{{t('crm.title')}}<input v-model.trim="order.title" required maxlength="150"></label>
+          <label>{{t('crm.description')}}<textarea v-model.trim="order.description" rows="3" maxlength="4000"/></label>
+          <div class="pair">
+            <label>{{t('crm.assignee')}}<select v-model="order.assigneeId" :disabled="me.role!=='owner'">
+              <option v-for="m in order.members" :key="m.id" :value="m.id" :disabled="!m.isActive">{{m.name}} {{m.isActive?'':t('crm.disabled')}}</option>
+            </select></label>
+            <label>{{t('crm.status')}}<select v-model="order.stage">
+              <option v-for="s in ['new','active','done','cancelled']" :key="s" :value="s">{{t('crm.'+s)}}</option>
+            </select></label>
+          </div>
+        </fieldset>
+        <small v-if="!editable">{{t('crm.readOnly')}}</small>
+      </template>
+      <fieldset v-if="client" :disabled="busy">
+        <div class="pair">
+          <label>{{t('auth.name')}}<input v-model.trim="client.firstName" maxlength="80" required></label>
+          <label>{{t('crm.lastName')}}<input v-model.trim="client.lastName" maxlength="80"></label>
+        </div>
+        <label>{{t('crm.phone')}}<input type="tel" v-model.trim="client.phone" maxlength="32"></label>
+        <label>{{t('crm.notes')}}<textarea v-model.trim="client.notes" rows="3" maxlength="4000"/></label>
+      </fieldset>
+      <p v-if="error" role="alert">{{error}}</p>
+      <button class="save" v-if="editable && fields()" :disabled="busy">{{t('common.save')}}</button>
+    </form>
+    <section v-if="client">
+      <h3>{{t('crm.orders')}} · {{client.orders.length}}</h3>
+      <button class="link" v-for="o in client.orders" :key="o.id" @click="open('order',o.id)">
+        {{o.title}} ↗ <small>{{t('crm.'+o.stage)}} · {{date(o.createdAt)}}</small>
+      </button>
+    </section>
+    <section v-if="order">
+      <h3>{{t('crm.history')}}</h3>
+      <small v-if="!order.history.length">{{t('crm.noEvents')}}</small>
+      <article v-for="item in order.history" :key="item.id">
+        <small>{{item.actor}} · {{date(item.createdAt)}}</small>
+        <div v-if="item.changes.created">{{t('crm.created')}}</div>
+        <div v-if="item.changes.title">{{item.changes.title}}</div>
+        <div v-if="item.changes.description">{{t('crm.edited')}}</div>
+        <div v-if="item.changes.assignee">{{t('crm.assignee')}} — {{item.changes.assignee}}</div>
+        <div v-if="item.changes.stage">{{t('crm.status')}} — {{t('crm.'+item.changes.stage)}}</div>
+      </article>
+    </section>
+  </dialog>
+</template>
+
+<style scoped>
+dialog{margin:auto;padding:24px;width:min(94vw,540px);max-height:90dvh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid #383849;border-radius:18px;overflow-wrap:anywhere}
+dialog::backdrop{background:#060611bf}
+header,.pair{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+fieldset{border:0;padding:0;min-width:0}
+label{display:block;flex:1 1 155px;min-width:0;margin-top:14px;font-size:14px}
+input,select,textarea,button{display:block;color:inherit;font:inherit;width:100%;border:1px solid #383849;background:var(--surface2);border-radius:9px;padding:10px;margin-top:6px;resize:vertical}
+button{cursor:pointer}header button{width:38px;margin:0;font-size:21px;padding:4px}
+button:hover{border-color:#ad9aff}
+.link{text-align:left;color:#c4b5fd;margin-top:14px;overflow-wrap:anywhere}
+.save{background:#654ec9;margin-top:18px;font-weight:600}
+section{margin-top:22px;border-top:1px solid #383849;padding-top:16px}
+article{border-left:2px solid #8874db;padding-left:12px;margin-top:16px;font-size:14px;line-height:1.55}
+small{display:block;color:#a6aec5;margin:6px 0}
+p{color:#ff9797;margin-top:12px}
+</style>
