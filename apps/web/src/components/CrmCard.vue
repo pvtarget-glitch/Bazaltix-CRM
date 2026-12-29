@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import OrderFinance from './OrderFinance.vue'
 import PlanningFields from './PlanningFields.vue'
 import { format } from 'date-fns'
 import api from '@/api'
@@ -14,7 +15,7 @@ type Order = Summary & {
   startsAt:string|null; endsAt:string|null; bookingId:string|null; client:Contact; revision:number; description:string; assigneeId:string
   members:{id:string;name:string;isActive:boolean}[]; history:Entry[]
 }
-const emit = defineEmits(['saved'])
+const emit = defineEmits(['saved','financial'])
 const {t,locale} = useI18n()
 const me = useAuthStore().master
 const modal = ref<HTMLDialogElement>()
@@ -121,6 +122,8 @@ defineExpose({open})
       <p v-if="error" role="alert">{{error}}</p>
       <button class="save" v-if="editable && fields()" :disabled="busy">{{t('common.save')}}</button>
     </form>
+    <OrderFinance v-if="order && me.role==='owner'" :key="order.id" :id="order.id"
+      :cancelled="order.stage==='cancelled'" @changed="emit('financial')" />
     <section v-if="client">
       <h3>{{t('crm.orders')}} · {{client.orders.length}}</h3>
       <button class="link" v-for="o in client.orders" :key="o.id" @click="open('order',o.id)">

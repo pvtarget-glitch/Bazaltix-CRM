@@ -1,3 +1,4 @@
+import { version } from '../../version';
 import { Controller, Get } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { InjectDataSource } from '@nestjs/typeorm';
@@ -16,6 +17,7 @@ export class HealthController {
     const dbOk = this.dataSource.isInitialized;
     return {
       status: 'ok',
+      version,
       db: dbOk ? 'ok' : 'error',
       timestamp: new Date().toISOString(),
     };

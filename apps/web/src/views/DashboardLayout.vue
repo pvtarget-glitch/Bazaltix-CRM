@@ -3,7 +3,9 @@
     <!-- Mobile Header -->
     <div class="mobile-header">
       <div class="mobile-logo">
-        <span class="logo-text">Bazaltix CRM</span>
+        <div class="brand"><span class="logo-text">Bazaltix CRM</span>
+          <span class="version" :class="{matched:server===version,warning:server!==version}" :title="status">v{{version}}</span>
+        </div>
       </div>
       <button class="menu-toggle" @click="toggleMenu" :aria-label="t('nav.toggleMenu')">
         <span></span>
@@ -15,7 +17,9 @@
     <!-- Sidebar -->
     <aside class="sidebar" :class="{ 'menu-open': menuOpen }">
       <div class="sidebar-logo">
-        <span class="logo-text">Bazaltix CRM</span>
+        <div class="brand"><span class="logo-text">Bazaltix CRM</span>
+          <span class="version" :class="{matched:server===version,warning:server!==version}" :title="status">v{{version}}</span>
+        </div>
         <span class="logo-sub">{{ t('nav.appName') }}</span>
       </div>
 
@@ -30,6 +34,7 @@
       <nav class="sidebar-nav">
         <RouterLink to="/orders" class="nav-item">▦ {{ t('crm.orders') }}</RouterLink>
         <RouterLink to="/calendar" class="nav-item">▤ {{ t('crm.calendar') }}</RouterLink>
+        <RouterLink v-if="auth.master?.role==='owner'" to="/finance" class="nav-item">₽ {{ t('fin.title') }}</RouterLink>
         <RouterLink to="/team" class="nav-item">◎ {{ t('crm.team') }}</RouterLink>
         <RouterLink to="/dashboard" class="nav-item">
           <span>📅</span> {{ t('nav.dashboard') }}
@@ -72,6 +77,9 @@
 
     <!-- Main -->
     <main class="main-content">
+      <div v-if="server!==version && server!==null" class="notice" role="status">{{status}}
+        <button @click="reload">{{t('fin.reload')}}</button>
+      </div>
       <RouterView />
     </main>
   </div>
@@ -89,6 +97,21 @@ const auth = useAuthStore()
 const bookingsStore = useBookingsStore()
 const router = useRouter()
 const menuOpen = ref(false)
+const version=__CRM_VERSION__
+const server=ref<string|null>(null)
+const status=computed(()=>server.value===null?t('common.loading'):server.value
+  ? t('fin.versions',{web:version,api:server.value}) : t('fin.offline'))
+function reload(){ window.location.reload() }
+let running=false
+async function checkVersion(){
+  if(running)return
+  running=true
+  try{
+    const response=await fetch('/api/health',{cache:'no-store',signal:AbortSignal.timeout(6000)})
+    server.value=response.ok?(await response.json()).version||'':''
+  }catch{server.value=''}finally{running=false}
+}
+let timer:number
 
 function toggleMenu() {
   menuOpen.value = !menuOpen.value
@@ -111,16 +134,26 @@ const initials = computed(() => {
 const botRunning = computed(() => auth.master?.botIsRunning)
 
 onMounted(() => {
+  checkVersion()
+  timer=window.setInterval(checkVersion,60000)
+  window.addEventListener('focus',checkVersion)
   bookingsStore.fetchBookings()
   bookingsStore.connectSocket()
 })
 
 onUnmounted(() => {
+  clearInterval(timer)
+  window.removeEventListener('focus',checkVersion)
   bookingsStore.disconnectSocket()
 })
 </script>
 
 <style scoped>
+.brand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.version{font:600 11px monospace;padding:3px 6px;border-radius:6px;color:#ffcf80;background:#47371e}
+.version.matched{color:#74e4bc;background:#16332f}
+.notice{padding:10px 20px;color:#ffcf80;background:#392c18}
+.notice button{cursor:pointer;background:transparent;color:inherit;border:0;text-decoration:underline}
 .layout { display: flex; min-height: 100vh; background: #0d0f14; color: #f0f0f5; }
 
 .sidebar {

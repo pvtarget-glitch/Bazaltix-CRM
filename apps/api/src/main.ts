@@ -1,3 +1,4 @@
+import { version } from './version';
 import { NestFactory, Reflector } from '@nestjs/core';
 import { ClassSerializerInterceptor, ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
@@ -47,7 +48,7 @@ async function bootstrap() {
     const config = new DocumentBuilder()
       .setTitle('Bazaltix CRM API')
       .setDescription('Service orders, clients and bookings')
-      .setVersion('0.3.0')
+      .setVersion(version)
       .addBearerAuth()
       .build();
     const document = SwaggerModule.createDocument(app, config);

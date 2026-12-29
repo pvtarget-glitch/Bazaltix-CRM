@@ -23,6 +23,7 @@ const router = createRouter({
       children: [
         { path: 'orders', component: () => import('@/views/TeamView.vue') },
         { path: 'calendar', component: () => import('@/views/CalendarView.vue') },
+        { path: 'finance', component: () => import('@/views/FinanceView.vue') },
         { path: 'team', component: () => import('@/views/TeamView.vue') },
         { path: '', redirect: '/orders' },
         { path: 'dashboard', name: 'Dashboard', component: () => import('@/views/DashboardView.vue') },
@@ -47,6 +48,7 @@ router.beforeEach(async (to) => {
     if (!auth.isAuthenticated) return '/login'
   }
 
+  if (to.path==='/finance' && auth.master?.role!=='owner') return '/orders'
   if (to.meta.public && auth.isAuthenticated) {
     return '/dashboard'
   }

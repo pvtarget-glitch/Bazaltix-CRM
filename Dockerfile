@@ -14,6 +14,7 @@ FROM node:24-bookworm-slim AS api
 WORKDIR /crm
 COPY --from=production /crm/node_modules node_modules
 COPY --from=production /crm/apps/api/dist apps/api/dist
+COPY package.json ./
 COPY docker/start.cjs docker/start.cjs
 USER node
 CMD ["node","docker/start.cjs"]

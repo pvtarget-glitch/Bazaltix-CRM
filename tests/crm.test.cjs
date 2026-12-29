@@ -160,6 +160,51 @@ test('tenant access, order lifecycle and booking concurrency', async t => {
     assert.equal(result.blocked,1);
     await call('team/orders',owner,{title:'Fix',name:'Max',assigneeId:owner.master.id,startsAt},409);
   });
+  await t.test('version is tied to the package and API health',async()=>{
+    assert.equal((await call('health')).version,require('../package.json').version);
+    for(const app of ['api','web']) assert.equal(require('../apps/'+app+'/package.json').version,require('../package.json').version);
+  });
+  await t.test('finance is private, balances cover all dates, refunds preserve history',async()=>{
+    const order=await call('team/orders',owner,{title:'Check',name:'Bob',assigneeId:staffId});
+    const path='finance/orders/'+order.id;
+    const period='finance?from=2026-03-01&to=2026-03-31';
+    const entry=(kind,amount,revision,day='2026-03-01')=>({kind,amount,revision,day,note:'check'});
+    await call(period,staff,undefined,403);
+    await call(path,staff,entry('price',500,0),403);
+    await call(path,staff,undefined,403);
+    await call(path,other,undefined,404);
+    await call(path,other,entry('price',500,0),404);
+    await call(path,owner,entry('price',10000,0));
+    await call(path,owner,entry('payment',5000,1,'2026-02-28'));
+    await call(path,owner,entry('payment',5000,1),409);
+    await call(path,owner,entry('payment',5001,2),400);
+    await call(path,owner,entry('payment',0.1,2),400);
+    await call(path,owner,entry('payment',100,2,'2026-02-30'),400);
+    await call(path,owner,entry('payment',2001,2));
+    await call(path,owner,entry('expense',501,3));
+    await call(path,owner,entry('recovery',101,4));
+    await call(path,owner,entry('refund',1,5,'2026-03-31'));
+    const stats=await call(period,owner);
+    assert.deepEqual([stats.paid,stats.expenses,stats.net],[2000,400,1600]);
+    assert.equal(stats.balances[0].due,3000);
+    assert.equal((await call(period,other)).entries.length,0);
+    await call('team/orders/'+order.id,owner,{stage:'cancelled'},200,'PATCH');
+    assert.equal((await call(period,owner)).balances[0].due,-7000);
+    await call(path,owner,entry('payment',1,6),400);
+    await call(path,owner,entry('refund',7000,6));
+    assert.equal((await call(period,owner)).balances.length,0);
+    assert.equal((await call(path,owner)).entries.length,7);
+  });
+  await t.test('concurrent payments cannot spend one revision twice',async()=>{
+    const order=await call('team/orders',owner,{title:'Test',name:'Kim',assigneeId:owner.master.id});
+    const path='finance/orders/'+order.id;
+    const fields={amount:500,day:'2026-03-02',note:''};
+    await call(path,owner,{...fields,kind:'price',revision:0});
+    const post=()=>fetch(base+'/'+path,{method:'POST',headers:{'Content-Type':'application/json',
+      Authorization:'Bearer '+owner.accessToken},body:JSON.stringify({...fields,kind:'payment',revision:1})});
+    assert.deepEqual((await Promise.all([post(),post()])).map(r=>r.status).sort(),[201,409]);
+    assert.equal((await call(path,owner)).paid,500);
+  });
   await t.test('disabled employee loses access',async()=>{
     await call('team/members/'+staffId+'/disable',other,{},404,'PATCH');
     await call('team/members/'+staffId+'/disable',owner,{},200,'PATCH');
