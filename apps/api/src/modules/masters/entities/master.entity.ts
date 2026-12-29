@@ -32,6 +32,10 @@ export class Master {
   @Exclude()
   passwordHash: string;
 
+  @Column({ default: 0 })
+  @Exclude()
+  sessionVersion: number;
+
   @Column({ nullable: true })
   phone: string;
 

@@ -11,9 +11,11 @@ export class EventsGateway implements OnGatewayConnection {
 
   async handleConnection(client: Socket) {
     try {
-      const { sub, exp } = this.jwt.verify(client.handshake.auth.token);
-      if (!sub || !exp || !await this.auth.validateMaster(sub)) return client.disconnect();
+      const { sub, exp, ver } = this.jwt.verify(client.handshake.auth.token);
+      if (!sub || !exp || !await this.auth.validateMaster(sub, ver)) return client.disconnect();
       await client.join('master:' + sub);
+      // A password change or deactivation may have raced the room join.
+      if (!await this.auth.validateMaster(sub, ver)) return client.disconnect();
       const timer = setTimeout(() => client.disconnect(), Math.max(0, exp * 1000 - Date.now()));
       client.once('disconnect', () => clearTimeout(timer));
     } catch { client.disconnect(); }

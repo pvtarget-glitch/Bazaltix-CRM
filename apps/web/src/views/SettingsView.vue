@@ -48,6 +48,24 @@
 					{{ t('common.save') }}
 				</button>
 			</div>
+			<form class="card password" @submit.prevent="changePassword">
+				<h2>{{ t('passwordChange.title') }}</h2>
+				<p>{{ t('passwordChange.hint') }}</p>
+				<div class="form-group">
+					<label for="current">{{ t('passwordChange.current') }}</label>
+					<input id="current" type="password" v-model="current" autocomplete="current-password" required minlength="8">
+				</div>
+				<div class="form-group">
+					<label for="next">{{ t('passwordChange.next') }}</label>
+					<input id="next" type="password" v-model="next" autocomplete="new-password" required minlength="8">
+				</div>
+				<div class="form-group">
+					<label for="confirm">{{ t('passwordChange.confirm') }}</label>
+					<input id="confirm" type="password" v-model="confirmation" autocomplete="new-password" required minlength="8">
+				</div>
+				<p v-if="message" role="alert">{{ message }}</p>
+				<button class="btn-save" type="submit" :disabled="saving">{{ t('passwordChange.title') }}</button>
+			</form>
 		</div>
 	</div>
 </template>
@@ -62,6 +80,37 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 const auth = useAuthStore()
 const { locale, setLocale } = useLocale()
+
+const current = ref('')
+const next = ref('')
+const confirmation = ref('')
+const message = ref('')
+const saving = ref(false)
+
+async function changePassword() {
+	if (saving.value) return
+	if (next.value !== confirmation.value) {
+		message.value = t('passwordChange.mismatch')
+		return
+	}
+	if (new TextEncoder().encode(next.value).length > 72) {
+		message.value = t('setup.long')
+		return
+	}
+	saving.value = true
+	message.value = ''
+	try {
+		await mastersApi.changePassword(current.value, next.value)
+		current.value = next.value = confirmation.value = ''
+		await auth.logout()
+	} catch (error: any) {
+		const status = error.response?.status
+		message.value = t(status === 403 ? 'passwordChange.wrong'
+			: status === 400 ? 'passwordChange.different' : 'passwordChange.failed')
+	} finally {
+		saving.value = false
+	}
+}
 
 const form = ref({
 	name: '',
@@ -104,6 +153,9 @@ async function saveSettings() {
 </script>
 
 <style scoped>
+.password { margin-top: 20px; }
+.password p { margin-bottom: 18px; color: #b6b9ce; font-size: 14px; }
+.password [role=alert] { color: #ff9595; }
 .page {
 	min-height: 100vh;
 	font-family: 'DM Sans', sans-serif;

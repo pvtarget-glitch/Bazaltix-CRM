@@ -390,6 +390,39 @@ test('tenant access, order lifecycle and booking concurrency', async t => {
     await call('cms/requests',rotated,lead,401);
     assert.equal((await call('cms',owner)).imported,1);
   });
+  await t.test('profile survives login and password rotation revokes both tokens and live connections',async()=>{
+    const {io}=require('socket.io-client');
+    const {AuthService}=require('../apps/api/dist/modules/auth/auth.service');
+    const login={email:person.email,password:person.password};
+    const profile={phone:'555123',description:'Service team'};
+    await call('masters/me',staff,profile,200,'PATCH');
+    const session=await app.get(AuthService).login(login);
+    assert.equal(session.master.phone,profile.phone);
+    assert.equal(session.master.description,profile.description);
+    assert.equal('sessionVersion' in await call('masters/me',staff),false);
+    const socket=io(base+'/events',{auth:{token:session.accessToken},reconnection:false});
+    try {
+      await new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>reject(new Error('Socket timeout')),5000);
+        socket.once('connect',()=>{clearTimeout(timer);resolve()});
+      });
+      const change=(currentPassword,newPassword,code)=>call('masters/me/password',staff,
+        {currentPassword,newPassword},code,'PATCH');
+      const next=randomUUID();
+      await change(randomUUID(),next,403);
+      await change(person.password,'я'.repeat(37),400);
+      await change(person.password,person.password,400);
+      assert.ok(socket.connected);
+      await change(person.password,next,200);
+      await call('masters/me',session,undefined,401);
+      await call('auth/refresh',null,{refreshToken:session.refreshToken},401);
+      await call('auth/login',null,login,401);
+      assert.equal(socket.connected,false);
+      Object.assign(staff,await call('auth/login',null,{email:person.email,password:next},200));
+      assert.equal((await call('masters/me',staff)).phone,profile.phone);
+      await call('masters/me',owner);
+    } finally { socket.disconnect(); }
+  });
   await t.test('disabled employee loses access',async()=>{
     await call('team/members/'+staffId+'/disable',other,{},404,'PATCH');
     await call('team/members/'+staffId+'/disable',owner,{},200,'PATCH');

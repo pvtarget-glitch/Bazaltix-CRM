@@ -2,7 +2,7 @@ import { EventsGateway } from '../notifications/events.gateway';
 import { checkTime, lockCalendar, Planning, windowFor } from "./calendar";
 import { Query, Body, Controller, Get, Post, Param, Patch, UseGuards, ForbiddenException,
   NotFoundException, ConflictException, ParseUUIDPipe, BadRequestException } from '@nestjs/common';
-import { IsInt, Min, ValidateIf, IsIn, IsString, MinLength, MaxLength, IsEmail, IsUUID, IsOptional, Matches } from 'class-validator';
+import { IsByteLength, IsInt, Min, ValidateIf, IsIn, IsString, MinLength, MaxLength, IsEmail, IsUUID, IsOptional, Matches } from 'class-validator';
 import { EntityManager, DataSource } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import { CurrentMaster } from '../../common/decorators/current-master.decorator';
@@ -15,7 +15,7 @@ import { Organization, WorkOrder, Stage, stages } from './entities';
 class StaffDto {
   @IsString() @Matches(/\S/) @MinLength(2) @MaxLength(50) name: string;
   @IsEmail() email: string;
-  @IsString() @MinLength(8) @MaxLength(72) password: string;
+  @IsString() @MinLength(8) @IsByteLength(8,72) password: string;
 }
 class OrderDto extends Planning {
   @IsString() @Matches(/\S/) @MaxLength(150) title: string;

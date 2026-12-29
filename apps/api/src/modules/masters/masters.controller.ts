@@ -1,3 +1,4 @@
+import { EventsGateway } from '../notifications/events.gateway';
 import { Controller, Get, Patch, Body, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -5,7 +6,12 @@ import { CurrentMaster } from '../../common/decorators/current-master.decorator'
 import { Master } from './entities/master.entity';
 import { MastersService } from './masters.service';
 
-import { IsIn, IsString, IsOptional, MaxLength, MinLength, IsInt, Min, Max } from 'class-validator';
+import { IsByteLength, IsIn, IsString, IsOptional, MaxLength, MinLength, IsInt, Min, Max } from 'class-validator';
+
+class ChangePasswordDto {
+  @IsString() @MinLength(8) currentPassword: string;
+  @IsString() @MinLength(8) @IsByteLength(8, 72) newPassword: string;
+}
 
 class ProfileDto {
   @IsOptional() @IsString() @MinLength(2) @MaxLength(50) name?: string;
@@ -21,7 +27,14 @@ class ProfileDto {
 @UseGuards(JwtAuthGuard)
 @Controller('masters')
 export class MastersController {
-  constructor(private readonly mastersService: MastersService) {}
+  constructor(private readonly mastersService: MastersService, private readonly events: EventsGateway) {}
+
+  @Patch('me/password')
+  async changePassword(@CurrentMaster() master: Master, @Body() dto: ChangePasswordDto) {
+    await this.mastersService.changePassword(master, dto.currentPassword, dto.newPassword);
+    this.events.disconnectMaster(master.id);
+    return { changed: true };
+  }
 
   @Get('me')
   getMe(@CurrentMaster() master: Master) {

@@ -2,7 +2,7 @@
 
 Самостоятельная CRM для небольшой команды в сфере услуг. Владелец ведёт заказы и назначает исполнителей, сотрудники работают с общей клиентской базой и личным расписанием. Для ручного приёма заказов Telegram не нужен.
 
-**0.9.0 · предварительная версия для локального тестирования** · [English](#english) · [MIT](LICENSE)
+**0.9.1 · предварительная версия для локального тестирования** · [English](#english) · [MIT](LICENSE)
 
 ## Быстрый запуск
 
@@ -28,6 +28,12 @@ docker compose ps
 Для нескольких компаний задайте `ALLOW_REGISTRATION=true` в файле `.env`. Тогда каждый посетитель сможет создать отдельную организацию. Значение `false` запрещает самостоятельную регистрацию даже на пустой базе. После изменения выполните `docker compose up -d`.
 
 Владелец по-прежнему может добавлять сотрудников. Другие необязательные параметры в .env — CRM_PORT (8080), TZ (Europe/Moscow) и COOKIE_SECURE (false для локального HTTP).
+
+## Смена пароля в 0.9.1
+
+В разделе **Настройки → Сменить пароль** введите текущий пароль и дважды новый. Это доступно и владельцу, и сотрудникам. Новый пароль должен отличаться от предыдущего и содержать минимум 8 символов, максимум 72 байта UTF-8. После сохранения нужно снова войти на всех устройствах. Если владелец назначил временный пароль, попросите сотрудника сменить его после первого входа.
+
+При обновлении с 0.9.0 миграция добавляет счётчик версии сеансов. Старые сеансы остаются действительными до истечения срока или смены пароля.
 
 ## Заявки из Bazaltix CMS в 0.8.0
 
@@ -144,7 +150,7 @@ python3 scripts/backup.py restore "$dump"
 15 3 * * * cd "$HOME/Projects/Bazaltix-CRM" && /usr/bin/python3 scripts/backup.py backup >> "$HOME/crm-backup.log" 2>&1
 ```
 
-## Обновление с версий 0.1–0.8
+## Обновление с версий 0.1–0.9.0
 
 В каталоге проекта сохраните дамп PostgreSQL вне репозитория и проверьте, что читается его оглавление. Дамп содержит конфиденциальные данные. Для полной резервной копии сохраните также ключи и параметры окружения отдельно.
 
@@ -177,8 +183,12 @@ docker compose down
 
 - Настроена локальная публикация только на 127.0.0.1. Не открывайте тестовый стенд в интернет. По умолчанию доступна регистрация только первой компании. Токены подключённых Telegram-ботов хранятся в PostgreSQL, защищайте БД и резервные копии.
 - При отмене календарная запись удаляется и время освобождается. График, услуги и Telegram-бот принадлежат конкретному сотруднику.
-- Отключение сотрудника закрывает вход и останавливает его бота. Перед отключением закройте его записи. Переназначьте открытые заказы до отключения. Самостоятельная смена пароля пока недоступна.
+- Отключение сотрудника закрывает вход и останавливает его бота. Перед отключением закройте его записи. Переназначьте открытые заказы до отключения. Сменить собственный пароль можно в разделе «Настройки».
 - Интерфейс поддерживает русский и английский. Часть уведомлений Telegram остаётся на русском.
+
+## Проверка Docker перед релизом
+
+Выполните `bash tests/compose-smoke.sh` из каталога проекта. Для проверки нужны Docker Compose v2, Python 3.10+ и место для временной сборки. Скрипт создаёт отдельный проект со случайным именем и портом, проверяет API через nginx, регистрацию, вход и восстановление тестовой базы. После проверки удаляются временный проект, его тома и локально собранные для него образы. Кэш сборки может остаться.
 
 ## Разработка
 
@@ -202,6 +212,8 @@ npm run dev
 Bazaltix CRM is a self-hosted service desk for small teams, built from BookMe. Run `docker compose up -d --build`, open [the setup wizard](http://127.0.0.1:8080/) and create your organization. Add staff under Team, then assign work from the Orders board. Registration closes after the first company by default. Set ALLOW_REGISTRATION=true to allow more companies. To switch the interface language, open Настройки and select English.
 
 Run `python3 scripts/backup.py backup` on the host. Keep the unencrypted dump and its SHA-256 file private. Use `python3 scripts/backup.py verify PATH.dump` for a disposable database restore or replace `verify` with `restore` to keep a separate Compose project. The copy has fresh keys and no pending Redis jobs. Reconnect Telegram and CMS manually after switching over.
+
+Under Settings, owners and staff can change their own password. This invalidates previous access and refresh tokens and disconnects live notifications. Sign in again on each device.
 
 To import new website requests, open Bazaltix CMS as the owner. On the CMS host run `python3 integrations/bazaltix_cms.py --setup`, submit a test request, then run with `--check` and finally without arguments. Schedule that last command in cron. This optional, one-way bridge reads SQLite without modifying it. CRM copies are retained independently of the website.
 

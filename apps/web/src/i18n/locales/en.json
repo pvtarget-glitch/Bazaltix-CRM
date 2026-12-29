@@ -1,4 +1,15 @@
 {
+ "passwordChange": {
+  "title": "Change password",
+  "hint": "Use at least 8 characters. Sign in again on all devices after changing your password.",
+  "current": "Current password",
+  "next": "New password",
+  "confirm": "Confirm new password",
+  "mismatch": "Passwords do not match.",
+  "wrong": "Incorrect current password.",
+  "different": "Choose a different password.",
+  "failed": "Password change failed. Please try again."
+ },
  "setup": {
   "step1": "Company",
   "step2": "Owner",

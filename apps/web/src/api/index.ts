@@ -89,6 +89,8 @@ export const authApi = {
 
 // ── Masters ───────────────────────────────────────────────────────────────────
 export const mastersApi = {
+  changePassword: (currentPassword: string, newPassword: string) =>
+    api.patch('/masters/me/password', { currentPassword, newPassword }),
   getMe: () => api.get('/masters/me').then(r => r.data),
   updateMe: (data: any) => api.patch('/masters/me', data).then(r => r.data),
   getStats: () => api.get('/masters/me/stats').then(r => r.data),

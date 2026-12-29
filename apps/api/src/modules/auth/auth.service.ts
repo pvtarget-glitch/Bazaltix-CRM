@@ -68,12 +68,13 @@ export class AuthService {
     return this.generateTokens(master);
   }
 
-  async validateMaster(id: string): Promise<Master | null> {
-    return this.masterRepo.findOneBy({ id, isActive: true });
+  async validateMaster(id: string, version = 0): Promise<Master | null> {
+    if (!id || !Number.isInteger(version)) return null;
+    return this.masterRepo.findOneBy({ id, isActive: true, sessionVersion: version });
   }
 
   private generateTokens(master: Master) {
-    const payload = { sub: master.id, email: master.email };
+    const payload = { sub: master.id, email: master.email, ver: master.sessionVersion };
 
     const accessToken = this.jwtService.sign(payload);
     const refreshToken = this.jwtService.sign(payload, {
@@ -86,7 +87,7 @@ export class AuthService {
       refreshToken,
       master: {
         id: master.id, role: master.role, language: master.language,
-        name: master.name,
+        name: master.name, phone: master.phone, description: master.description,
         email: master.email,
         telegramBotUsername: master.telegramBotUsername,
         botIsRunning: master.botIsRunning,
@@ -99,7 +100,7 @@ export class AuthService {
       const payload = this.jwtService.verify(refreshToken, {
         secret: this.config.get('JWT_REFRESH_SECRET'),
       });
-      const master = await this.masterRepo.findOneBy({ id: payload.sub });
+      const master = await this.validateMaster(payload.sub, payload.ver);
       if (!master?.isActive) throw new UnauthorizedException();
       return this.generateTokens(master);
     } catch {

@@ -1,4 +1,5 @@
-// masters.service.ts
+import * as bcrypt from 'bcryptjs';
+import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -20,6 +21,22 @@ export class MastersService {
   async update(id: string, data: Partial<Master>): Promise<Master> {
     await this.masterRepo.update(id, data);
     return this.findById(id);
+  }
+
+  async changePassword(master: Master, current: string, next: string) {
+    if (!await bcrypt.compare(current, master.passwordHash)) {
+      throw new ForbiddenException('Incorrect current password');
+    }
+    if (await bcrypt.compare(next, master.passwordHash)) {
+      throw new BadRequestException('Choose a different password');
+    }
+    const passwordHash = await bcrypt.hash(next, 12);
+    // Compare and swap so only one concurrent change can succeed.
+    const result = await this.masterRepo.update(
+      { id: master.id, sessionVersion: master.sessionVersion, isActive: true },
+      { passwordHash, sessionVersion: master.sessionVersion + 1 },
+    );
+    if (!result.affected) throw new ConflictException('Session changed');
   }
 
   async getStats(masterId: string) {

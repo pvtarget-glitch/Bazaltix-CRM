@@ -17,8 +17,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: { sub: string; email: string }) {
-    const master = await this.authService.validateMaster(payload.sub);
+  async validate(payload: { sub: string; email: string; ver?: number }) {
+    const master = await this.authService.validateMaster(payload.sub, payload.ver);
     if (!master) throw new UnauthorizedException();
     return master;
   }
