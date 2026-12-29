@@ -2,29 +2,54 @@
   <div class="auth-page">
     <div class="auth-card">
       <div class="logo">Bazaltix CRM</div>
-      <div class="logo-sub">{{ t('auth.registerSubtitle') }}</div>
-
-      <form @submit.prevent="handleRegister" class="auth-form">
-        <label class="form-group"><span class="form-label">{{ t("crm.organization") }}</span><input v-model.trim="organization" class="form-input" required minlength="2" maxlength="80" /></label>
-        <div class="form-group">
-          <label class="form-label">{{ t('auth.name') }}</label>
-          <input v-model="name" type="text" class="form-input" :placeholder="t('auth.namePlaceholder')" required />
-        </div>
-        <div class="form-group">
-          <label class="form-label">{{ t('auth.email') }}</label>
-          <input v-model="email" type="email" class="form-input" :placeholder="t('auth.emailPlaceholder')" required />
-        </div>
-        <div class="form-group">
-          <label class="form-label">{{ t('auth.password') }}</label>
-          <input v-model="password" type="password" class="form-input" :placeholder="t('auth.passwordMinLength')" required minlength="8" />
-        </div>
-        <div v-if="error" class="error">{{ error }}</div>
+      <form class="auth-form" @submit.prevent="advance">
+        <h1 aria-live="polite">{{ step }} / 3 · {{ t('setup.step'+step) }}</h1>
+        <progress :value="step" max="3"></progress>
+        <template v-if="step===1">
+          <label>{{ t('setup.lang') }}
+            <select class="form-input" v-model="locale">
+              <option value="ru">Русский</option><option value="en">English</option>
+            </select>
+          </label>
+          <label>{{ t('crm.organization') }}
+            <input v-model.trim="organization" autocomplete="organization" class="form-input" required minlength="2" maxlength="80">
+          </label>
+          <p>{{ t('setup.team') }}</p>
+        </template>
+        <template v-else-if="step===2">
+          <label>{{ t('auth.name') }}
+            <input class="form-input" v-model.trim="name" autocomplete="name" required minlength="2" maxlength="50">
+          </label>
+          <label>{{ t('auth.email') }}
+            <input class="form-input" v-model.trim="email" type="email" autocomplete="email" required>
+          </label>
+          <label>{{ t('auth.password') }}
+            <input class="form-input" v-model="password" type="password" autocomplete="new-password" required minlength="8" :placeholder="t('auth.passwordMinLength')">
+          </label>
+        </template>
+        <template v-else>
+          <p>{{ organization }} · {{ name }}<br>{{ email }}</p>
+          <label class="check"><input type="checkbox" v-model="add">{{ t('setup.add') }}</label>
+          <template v-if="add">
+            <label>{{ t('setup.service') }}
+              <input v-model.trim="service.name" class="form-input" required minlength="2" maxlength="100">
+            </label>
+            <label>{{ t('setup.minutes') }}
+              <input v-model.number="service.durationMinutes" class="form-input" type="number" min="15" max="480" required>
+            </label>
+            <label>{{ t('setup.price') }}
+              <input v-model.number="service.price" class="form-input" type="number" min="0" max="99999999" required>
+            </label>
+          </template>
+          <p v-else>{{ t('setup.later') }}</p>
+        </template>
+        <div v-if="error" class="error" role="alert">{{ error }}</div>
         <button type="submit" class="btn-primary" :disabled="auth.loading">
-          {{ auth.loading ? '⏳...' : t('auth.createAccount') }}
+          {{ auth.loading ? t('common.loading') : step===3 ? t('auth.createAccount') : t('setup.next') }}
         </button>
+        <button v-if="step>1" type="button" class="back" :disabled="auth.loading" @click="step--; error=''">{{ t('setup.back') }}</button>
       </form>
-
-      <div class="auth-footer">
+      <div class="auth-footer" v-if="!firstRun">
         {{ t('auth.haveAccount') }} <RouterLink to="/login">{{ t('auth.signIn') }}</RouterLink>
       </div>
     </div>
@@ -32,32 +57,63 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { authApi } from '@/api'
 import { useAuthStore } from '@/stores/auth'
 import { useI18n } from 'vue-i18n'
 
-const { t } = useI18n()
-
+const { t, locale } = useI18n({useScope:'global'})
 const auth = useAuthStore()
+const router = useRouter()
+const firstRun = ref(false)
+const step = ref(1)
 const organization = ref('')
 const name = ref('')
 const email = ref('')
 const password = ref('')
 const error = ref('')
+const add = ref(false)
+const service = reactive({ name:'', durationMinutes:60, price:0 })
 
-async function handleRegister() {
+async function checkSetup() {
+  const status = await authApi.setup()
+  firstRun.value = status.firstRun
+  if (!status.registrationOpen && router.currentRoute.value.path === '/register') await router.replace('/login')
+}
+checkSetup().catch(() => { error.value=t('setup.unavailable') })
+
+async function advance() {
+  if (auth.loading) return
   error.value = ''
+  if (step.value===2 && new TextEncoder().encode(password.value).length>72) {
+    error.value=t('setup.long')
+    return
+  }
+  if (step.value<3) {
+    step.value++
+    return
+  }
   try {
-    await auth.register(organization.value, name.value, email.value, password.value)
+    await auth.register({
+      organization:organization.value, name:name.value, email:email.value,
+      password:password.value, language:locale.value, service:add.value ? service : undefined
+    })
   } catch (e: any) {
-    error.value = e.response?.data?.message || t('auth.errors.registrationFailed')
+    error.value = e.response?.data?.message === 'Email already registered' ? t('setup.used') : t('auth.errors.registrationFailed')
+    if (e.response?.status===409) await checkSetup().catch(() => {})
   }
 }
 </script>
-
 <style scoped>
-/* Same styles as Login - reuse via shared CSS or copy */
+h1 { font-size:18px; margin:18px 0 0; color:#eee; }
+progress { width:100%; accent-color:#a78bfa; height:6px; }
+label { display:grid; gap:7px; color:#dedbea; font-size:14px; }
+.check { display:flex; align-items:center; min-height:44px; }
+p { color:#b3b6ca; font-size:14px; overflow-wrap:anywhere; }
+.back { background:transparent; color:#c8b7ff; cursor:pointer; border:none; min-height:44px; }
+.auth-form .form-input { min-width:0; width:100%; font-size:16px; }
+@media(max-width:480px){ .auth-page .auth-card { padding:24px; } }
 .auth-page {
   min-height: 100vh; display: flex; align-items: center; justify-content: center;
   background: #0d0f14;

@@ -19,7 +19,7 @@
         </button>
       </form>
 
-      <div class="auth-footer">
+      <div v-if="open" class="auth-footer">
         {{ t('auth.noAccount') }} <RouterLink to="/register">{{ t('auth.signUp') }}</RouterLink>
       </div>
     </div>
@@ -27,6 +27,8 @@
 </template>
 
 <script setup lang="ts">
+import { authApi } from '@/api'
+import { useRouter } from 'vue-router'
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -35,6 +37,14 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
 const auth = useAuthStore()
+const open = ref(false)
+const router = useRouter()
+authApi.setup().then(status => {
+  open.value = status.registrationOpen
+  if (status.firstRun && open.value && router.currentRoute.value.path === '/login') {
+    router.replace('/register')
+  }
+}).catch(() => { open.value = true })
 const email = ref('')
 const password = ref('')
 const error = ref('')

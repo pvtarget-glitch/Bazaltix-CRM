@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { authApi, mastersApi } from '@/api'
+import { type Registration, authApi, mastersApi } from '@/api'
 import router from '@/router'
 import i18n from '@/i18n'
 
@@ -30,10 +30,10 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  async function register(organization: string, name: string, email: string, password: string) {
+  async function register(input: Registration) {
     loading.value = true
     try {
-      const data = await authApi.register({ organization, name, email, password })
+      const data = await authApi.register(input)
       localStorage.setItem('access_token', data.accessToken)
       master.value = data.master
       setLanguage(data.master.language)

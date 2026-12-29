@@ -1,4 +1,21 @@
 {
+ "setup": {
+  "step1": "Company",
+  "step2": "Owner",
+  "step3": "Review",
+  "lang": "Interface language",
+  "team": "Invite staff from Team after setup.",
+  "add": "Add the first service",
+  "service": "Service name",
+  "minutes": "Duration in minutes",
+  "price": "Price in RUB",
+  "later": "You can set up services later under Services.",
+  "next": "Next",
+  "back": "Back",
+  "unavailable": "Could not check registration availability.",
+  "long": "Password must fit in 72 bytes.",
+  "used": "This email is already in use."
+ },
  "common": {
   "loading": "Loading...",
   "save": "Save",

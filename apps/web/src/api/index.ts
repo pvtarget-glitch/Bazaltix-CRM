@@ -68,8 +68,13 @@ api.interceptors.response.use(
 )
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
+export type Registration = {
+  organization: string; name: string; email: string; password: string; language: string
+  service?: { name: string; price: number; durationMinutes: number }
+}
 export const authApi = {
-  register: (data: { organization: string; name: string; email: string; password: string }) =>
+  setup: () => api.get<{firstRun:boolean; registrationOpen:boolean}>('/auth/setup').then(r=>r.data),
+  register: (data: Registration) =>
     api.post('/auth/register', data).then(r => r.data),
 
   login: (data: { email: string; password: string }) =>

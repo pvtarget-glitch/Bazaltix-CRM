@@ -25,7 +25,30 @@ test('tenant access, order lifecycle and booking concurrency', async t => {
     return result;
   }
   const credentials = () => ({name:'Demo',email:randomUUID()+'@example.org',password:randomUUID()});
-  const owner = await call('auth/register',null,{...credentials(),organization:'Studio'});
+  await t.test('setup policy and first-owner race', async () => {
+    process.env.ALLOW_REGISTRATION = 'false';
+    const signup = () => ({...credentials(),organization:'Studio'});
+    assert.equal((await call('auth/setup')).registrationOpen,false);
+    await call('auth/register',null,signup(),409);
+    process.env.ALLOW_REGISTRATION = 'first';
+    if ((await call('auth/setup')).firstRun) {
+      const responses = await Promise.all([signup(),signup()].map(data =>
+        fetch(base+'/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})));
+      assert.deepEqual(responses.map(r=>r.status).sort(),[201,409]);
+    }
+    assert.deepEqual(await call('auth/setup'),{firstRun:false,registrationOpen:false});
+    await call('auth/register',null,signup(),409);
+  });
+  process.env.ALLOW_REGISTRATION = 'true';
+  const registration = {...credentials(),organization:'Studio',language:'en'};
+  const service = {name:' Consultation ',durationMinutes:30,price:750};
+  await call('auth/register',null,{...registration,service:{...service,durationMinutes:5}},400);
+  const owner = await call('auth/register',null,{...registration,service});
+  assert.equal(owner.master.language,'en');
+  const services = await call('services',owner);
+  assert.equal(services.length,1);
+  assert.equal(services[0].name,'Consultation');
+  assert.equal(Number(services[0].price),750);
   const other = await call('auth/register',null,{...credentials(),organization:'Other'});
   const person=credentials();
   const staffId=(await call('team/members',owner,person)).id;

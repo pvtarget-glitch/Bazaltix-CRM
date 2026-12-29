@@ -15,3 +15,5 @@ coverage/
 *.key
 .DS_Store
 bridge.json
+
+*.dump

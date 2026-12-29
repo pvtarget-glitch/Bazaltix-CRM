@@ -8,7 +8,7 @@
         </div>
       </div>
       <RouterLink v-if="inbox.unread" to="/inbox" class="badge" :aria-label="t('inbox.title')">{{inbox.unread}}</RouterLink>
-      <button class="menu-toggle" @click="toggleMenu" :aria-label="t('nav.toggleMenu')">
+      <button class="menu-toggle" ref="toggle" aria-controls="navigation" :aria-expanded="menuOpen" @click="toggleMenu" :aria-label="t('nav.toggleMenu')">
         <span></span>
         <span></span>
         <span></span>
@@ -16,7 +16,9 @@
     </div>
 
     <!-- Sidebar -->
-    <aside class="sidebar" :class="{ 'menu-open': menuOpen }">
+    <div v-if="menuOpen" class="shade" @click="closeMenu"></div>
+    <aside id="navigation" class="sidebar" :inert="mobile && !menuOpen"  :class="{ 'menu-open': menuOpen }">
+      <button v-if="menuOpen" ref="dismiss" class="dismiss" :aria-label="t('nav.toggleMenu')" @click="closeMenu">×</button>
       <div class="sidebar-logo">
         <div class="brand"><span class="logo-text">Bazaltix CRM</span>
           <span class="version" :class="{matched:server===version,warning:server!==version}" :title="status">v{{version}}</span>
@@ -83,7 +85,7 @@
     </aside>
 
     <!-- Main -->
-    <main class="main-content">
+    <main class="main-content" :inert="menuOpen">
       <div v-if="server!==version && server!==null" class="notice" role="status">{{status}}
         <button @click="reload">{{t('fin.reload')}}</button>
       </div>
@@ -93,7 +95,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { nextTick, computed, onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
@@ -124,17 +126,36 @@ async function checkVersion(){
 }
 let timer:number
 
+const smallScreen = window.matchMedia('(max-width: 768px)')
+const mobile = ref(smallScreen.matches)
+const toggle = ref<HTMLButtonElement>()
+const dismiss = ref<HTMLButtonElement>()
 function toggleMenu() {
-  menuOpen.value = !menuOpen.value
+  if (menuOpen.value) return closeMenu()
+  menuOpen.value = true
+  nextTick(() => dismiss.value?.focus())
 }
-
 function closeMenu() {
+  if (!menuOpen.value) return
   menuOpen.value = false
+  nextTick(() => toggle.value?.focus())
 }
-
-// Close menu on route change
-router.afterEach(() => {
+function onResize() {
+  mobile.value = smallScreen.matches
   closeMenu()
+}
+function onKey(e: KeyboardEvent) {
+  if (e.key === 'Escape') closeMenu()
+}
+const removeHook = router.afterEach(closeMenu)
+onMounted(() => {
+  smallScreen.addEventListener('change', onResize)
+  window.addEventListener('keydown', onKey)
+})
+onUnmounted(() => {
+  removeHook()
+  smallScreen.removeEventListener('change', onResize)
+  window.removeEventListener('keydown', onKey)
 })
 
 const initials = computed(() => {
@@ -327,27 +348,15 @@ onUnmounted(() => {
     padding: 20px;
   }
 
-  /* Add overlay when menu is open */
-  .sidebar.menu-open::before {
-    content: '';
-    position: fixed;
-    top: 0;
-    left: 280px;
-    right: 0;
-    bottom: 0;
-    background: rgba(0,0,0,0.5);
-    z-index: -1;
-  }
+  .sidebar { height: 100dvh; max-width: 90vw; }
+  .shade { position: fixed; inset: 0; z-index: 190; background: #0009; touch-action: none; }
+  .dismiss { position:absolute; right:6px; top:6px; background:transparent; color:white; font-size:24px; border:none; width:44px; height:44px; }
+  .sidebar-nav { overscroll-behavior:contain; }
+  .sidebar-nav a { min-height:44px; }
 }
 
 @media (max-width: 480px) {
-  .sidebar {
-    width: 260px;
-  }
-
-  .sidebar.menu-open::before {
-    left: 260px;
-  }
+  .sidebar { width: 260px; }
 
   .sidebar-master {
     padding: 12px 16px;

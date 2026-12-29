@@ -2,7 +2,7 @@
 
 Самостоятельная CRM для небольшой команды в сфере услуг. Владелец ведёт заказы и назначает исполнителей, сотрудники работают с общей клиентской базой и личным расписанием. Для ручного приёма заказов Telegram не нужен.
 
-**0.8.0 · предварительная версия для локального тестирования** · [English](#english) · [MIT](LICENSE)
+**0.9.0 · предварительная версия для локального тестирования** · [English](#english) · [MIT](LICENSE)
 
 ## Быстрый запуск
 
@@ -15,20 +15,17 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Откройте [127.0.0.1:8080/register](http://127.0.0.1:8080/register). Инициализатор один раз генерирует пароль PostgreSQL и два ключа JWT в именованных томах. После успешного завершения контейнер init показывает статус Exited (0). При старте API применяет миграции TypeORM.
+Откройте [127.0.0.1:8080/](http://127.0.0.1:8080/). Инициализатор один раз генерирует пароль PostgreSQL и два ключа JWT в именованных томах. После успешного завершения контейнер init показывает статус Exited (0). При старте API применяет миграции TypeORM.
 
-1. Зарегистрируйте владельца и укажите название организации. Каждая самостоятельная регистрация создаёт **отдельную компанию**.
+1. При первом запуске выберите язык, укажите компанию и данные владельца. На последнем шаге при желании добавьте первую услугу. Все три записи сохраняются вместе после подтверждения.
 2. В разделе **Команда** создайте учётные записи сотрудников. Для входа им нужны назначенные почта и пароль. Отправки приглашений пока нет.
 3. В разделе **Заказы** нажмите **Новый заказ**, выберите клиента или укажите его имя, добавьте описание и выберите исполнителя.
 4. Меняйте статус на карточке. Владелец управляет всеми заказами компании, сотрудник меняет статус назначенных ему заказов. Клиенты и доска доступны всей команде.
 5. Для записи через Telegram настройте услуги, график и свободное время в личном кабинете мастера. Затем подключите его бота в разделе **Telegram-бот**. Для каждого мастера нужен отдельный бот.
 
-Чтобы закрыть регистрацию новых компаний после создания своей, выполните в каталоге проекта
+С версии 0.9.0 по умолчанию действует `ALLOW_REGISTRATION=first`. После создания первой компании регистрация автоматически закрывается. При обновлении с существующими компаниями появится обычная форма входа. Создайте первого владельца на доверенном локальном компьютере до предоставления доступа другим людям.
 
-```bash
-echo 'ALLOW_REGISTRATION=false' >> .env
-docker compose up -d
-```
+Для нескольких компаний задайте `ALLOW_REGISTRATION=true` в файле `.env`. Тогда каждый посетитель сможет создать отдельную организацию. Значение `false` запрещает самостоятельную регистрацию даже на пустой базе. После изменения выполните `docker compose up -d`.
 
 Владелец по-прежнему может добавлять сотрудников. Другие необязательные параметры в .env — CRM_PORT (8080), TZ (Europe/Moscow) и COOKIE_SECURE (false для локального HTTP).
 
@@ -120,7 +117,34 @@ python3 integrations/bazaltix_cms.py
 - Откройте клиента по имени в заказе или в разделе «Клиенты». Вся команда может править контакты и общие заметки. Внизу карточки видны заказы клиента. Сохраните изменения перед переходом.
 - Если заказ изменился на другом устройстве, откройте его заново. Для контактов сохраняется последняя отправленная версия.
 
-## Обновление с версий 0.1–0.7
+## Резервные копии и восстановление
+
+Нужны Python 3.10+ и доступ к Docker Compose на хосте. Выполняйте команды в каталоге проекта. Команда `backup` сохраняет всю PostgreSQL, включая данные всех компаний и секреты Telegram, проверяет оглавление архива и выводит путь к файлу. Параметр `--dir` меняет каталог назначения.
+
+```bash
+dump=$(python3 scripts/backup.py backup) &&
+python3 scripts/backup.py verify "$dump"
+```
+
+Команда `verify` проверяет SHA-256, создаёт отдельный проект Compose со своей базой, полностью разворачивает архив, выводит количество компаний, пользователей и заказов, затем удаляет тестовый проект с его томами. Понадобится свободное место ещё для одной базы.
+
+Для восстановления укажите путь к нужному архиву, рядом должен лежать одноимённый файл `.sha256`. Пример в том же терминале
+
+```bash
+python3 scripts/backup.py restore "$dump"
+```
+
+Команда `restore` оставит восстановленную базу в новом проекте и выведет команды его запуска и остановки. Сохраните имя проекта. Откройте [копию](http://127.0.0.1:18080) в приватном окне и войдите со старым паролем. Рабочая база остаётся на месте. Копия получает новые ключи JWT, пароль PostgreSQL и пустую очередь Redis. Часы и другие настройки окружения перенесите отдельно. В копии отключены Telegram и входящие заявки CMS. При переходе на копию остановите старый экземпляр до повторного подключения интеграций.
+
+По умолчанию файлы лежат в `~/crm-backups`. Дамп не зашифрован. Храните оба файла вместе в защищённом месте вне ноутбука. Восстанавливайте только собственные доверенные архивы версии 0.8 и выше. Контрольная сумма выявляет повреждения и не подтверждает происхождение архива.
+
+Пример для `crontab -e` на Linux при установке в `~/Projects/Bazaltix-CRM`. Копирование ежедневно в 03:15 без автоматического удаления старых файлов. Периодически проверяйте журнал и свободное место.
+
+```cron
+15 3 * * * cd "$HOME/Projects/Bazaltix-CRM" && /usr/bin/python3 scripts/backup.py backup >> "$HOME/crm-backup.log" 2>&1
+```
+
+## Обновление с версий 0.1–0.8
 
 В каталоге проекта сохраните дамп PostgreSQL вне репозитория и проверьте, что читается его оглавление. Дамп содержит конфиденциальные данные. Для полной резервной копии сохраните также ключи и параметры окружения отдельно.
 
@@ -151,7 +175,7 @@ docker compose down
 
 ## Ограничения предварительной версии
 
-- Настроена локальная публикация только на 127.0.0.1. Не открывайте тестовый стенд в интернет. Регистрация организаций по умолчанию открыта. Токены подключённых Telegram-ботов хранятся в PostgreSQL, защищайте БД и резервные копии.
+- Настроена локальная публикация только на 127.0.0.1. Не открывайте тестовый стенд в интернет. По умолчанию доступна регистрация только первой компании. Токены подключённых Telegram-ботов хранятся в PostgreSQL, защищайте БД и резервные копии.
 - При отмене календарная запись удаляется и время освобождается. График, услуги и Telegram-бот принадлежат конкретному сотруднику.
 - Отключение сотрудника закрывает вход и останавливает его бота. Перед отключением закройте его записи. Переназначьте открытые заказы до отключения. Самостоятельная смена пароля пока недоступна.
 - Интерфейс поддерживает русский и английский. Часть уведомлений Telegram остаётся на русском.
@@ -175,7 +199,9 @@ npm run dev
 
 ## English
 
-Bazaltix CRM is a self-hosted service desk for small teams, built from BookMe. Run `docker compose up -d --build`, open [registration](http://127.0.0.1:8080/register) and create your organization. Add staff under Team, then assign work from the Orders board. Each self-registration creates a separate organization. To switch the interface language, open Настройки and select English.
+Bazaltix CRM is a self-hosted service desk for small teams, built from BookMe. Run `docker compose up -d --build`, open [the setup wizard](http://127.0.0.1:8080/) and create your organization. Add staff under Team, then assign work from the Orders board. Registration closes after the first company by default. Set ALLOW_REGISTRATION=true to allow more companies. To switch the interface language, open Настройки and select English.
+
+Run `python3 scripts/backup.py backup` on the host. Keep the unencrypted dump and its SHA-256 file private. Use `python3 scripts/backup.py verify PATH.dump` for a disposable database restore or replace `verify` with `restore` to keep a separate Compose project. The copy has fresh keys and no pending Redis jobs. Reconnect Telegram and CMS manually after switching over.
 
 To import new website requests, open Bazaltix CMS as the owner. On the CMS host run `python3 integrations/bazaltix_cms.py --setup`, submit a test request, then run with `--check` and finally without arguments. Schedule that last command in cron. This optional, one-way bridge reads SQLite without modifying it. CRM copies are retained independently of the website.
 
@@ -189,4 +215,4 @@ The version badge next to the logo turns green when the local UI and API version
 
 Open an order by title to view its history. Owners can reassign work. Select a customer name to edit shared contact details and notes or see related orders. History starts with version 0.2.0.
 
-This is a local development preview. Use an empty database. Do not expose it publicly. Registration is open by default and Telegram credentials are stored in the database. Schedule orders for 15–480 minutes from the board. The team calendar shows local browser time and weekly hours. Telegram bookings create linked orders automatically. Cancel these from the assigned member’s Bookings page or via Telegram.
+This is a local development preview. Use an empty database. Do not expose it publicly. Telegram credentials are stored in the database. Schedule orders for 15–480 minutes from the board. The team calendar shows local browser time and weekly hours. Telegram bookings create linked orders automatically. Cancel these from the assigned member’s Bookings page or via Telegram.

@@ -1,3 +1,4 @@
+import { Service } from '../services/entities/service.entity';
 import {
   Injectable, UnauthorizedException, ConflictException,
 } from '@nestjs/common';
@@ -20,22 +21,40 @@ export class AuthService {
     private readonly config: ConfigService,
   ) {}
 
-  async register(dto: RegisterDto) {
-    if (this.config.get('ALLOW_REGISTRATION') === 'false') throw new ConflictException('Organization registration is disabled');
-    const exists = await this.masterRepo.findOneBy({ email: dto.email });
-    if (exists) throw new ConflictException('Email already registered');
+  private get registrationMode() {
+    return this.config.get<string>('ALLOW_REGISTRATION', 'first');
+  }
 
+  async setup() {
+    const firstRun = !(await this.masterRepo.manager.exists(Organization));
+    const mode = this.registrationMode;
+    return { firstRun, registrationOpen: mode === 'true' || (mode === 'first' && firstRun) };
+  }
+
+  async register(dto: RegisterDto) {
+    if (!(await this.setup()).registrationOpen) {
+      throw new ConflictException('Organization registration is disabled');
+    }
     const passwordHash = await bcrypt.hash(dto.password, 12);
     return this.masterRepo.manager.transaction(async tx => {
-      const org = await tx.save(Organization, { name: dto.organization.trim() });
-      const master = tx.create(Master, {
-      organizationId: org.id, role: 'owner',
-      name: dto.name,
-      email: dto.email,
-      passwordHash,
-    });
-    await tx.save(master);
-    return this.generateTokens(master);
+      // Serialize concurrent setup attempts and recheck inside the transaction.
+      await tx.query('LOCK TABLE organizations IN SHARE ROW EXCLUSIVE MODE');
+      if (this.registrationMode === 'first' && await tx.exists(Organization)) {
+        throw new ConflictException('Organization registration is disabled');
+      }
+      if (await tx.existsBy(Master, { email: dto.email })) {
+        throw new ConflictException('Email already registered');
+      }
+      const org = await tx.save(Organization, { name: dto.organization });
+      const master = await tx.save(tx.create(Master, {
+        organizationId: org.id, role: 'owner', language: dto.language ?? 'ru',
+        name: dto.name, email: dto.email, passwordHash,
+      }));
+      if (dto.service) {
+        const { name, durationMinutes, price } = dto.service;
+        await tx.save(Service, { masterId: master.id, name, durationMinutes, price });
+      }
+      return this.generateTokens(master);
     });
   }
 
