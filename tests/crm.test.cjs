@@ -251,6 +251,66 @@ test('tenant access, order lifecycle and booking concurrency', async t => {
     assert.equal(resultStock.moves.length,2);
     assert.equal(resultStock.items.find(i=>i.id===item.id).used,0);
   });
+  const scheduler=app.get(require('../apps/api/dist/modules/notifications/inbox').InboxScheduler);
+  const inbox=who=>call('inbox',who);
+  const prefs=(who,minutes,overdue=true,stock=true)=>call('inbox/settings',who,{minutes,overdue,stock},200,'PATCH');
+  await t.test('private inbox handles transfers, read state, rescheduling and concurrent timer runs',async()=>{
+    const order=await call('team/orders',owner,{title:'Check',name:'Alex',assigneeId:staffId,
+      startsAt:new Date(Date.now()+20*60000).toISOString(),durationMinutes:15});
+    const alerts=async who=>(await inbox(who)).items.filter(n=>n.orderId===order.id);
+    assert.deepEqual((await alerts(staff)).map(n=>n.kind),['assigned']);
+    assert.equal((await alerts(other)).length,0);
+    const id=(await alerts(staff))[0].id;
+    await call('inbox/'+id+'/read',owner,{},404,'PATCH');
+    await call('inbox/'+id+'/read',staff,{},200,'PATCH');
+    assert.equal((await alerts(staff))[0].seen,true);
+    await prefs(staff,15);
+    await scheduler.tick();
+    assert.equal((await alerts(staff)).length,1);
+    await prefs(staff,30);
+    await Promise.all([scheduler.tick(),scheduler.tick()]);
+    assert.equal((await alerts(staff)).filter(n=>n.kind==='soon').length,1);
+    await call('inbox/read',staff,{},200,'PATCH');
+    await scheduler.tick();
+    assert.equal((await inbox(staff)).unread,0);
+    await call('team/orders/'+order.id,owner,{startsAt:null,assigneeId:owner.master.id},200,'PATCH');
+    assert.deepEqual((await alerts(staff)).map(n=>n.kind),['released']);
+    assert.deepEqual((await alerts(owner)).map(n=>n.kind),['assigned']);
+    await call('team/orders/'+order.id,owner,{stage:'cancelled'},200,'PATCH');
+    assert.deepEqual((await alerts(owner)).map(n=>n.kind),['cancelled']);
+  });
+  await t.test('overdue notifications respect preferences and completion',async()=>{
+    const order=await call('team/orders',owner,{title:'Late',name:'Alex',assigneeId:staffId,
+      startsAt:new Date(Date.now()-2*3600000).toISOString()});
+    const late=async()=>(await inbox(staff)).items.filter(n=>n.orderId===order.id&&n.kind==='late');
+    await prefs(staff,0,false);
+    await scheduler.tick();
+    assert.equal((await late()).length,0);
+    await prefs(staff,0);
+    await scheduler.tick();
+    assert.equal((await late()).length,1);
+    await call('team/orders/'+order.id,staff,{stage:'done'},200,'PATCH');
+    assert.equal((await late()).length,0);
+  });
+  await t.test('stock alerts resolve on restock and stay private',async()=>{
+    const item=await call('stock',owner,{sku:'LOW',name:'Pump',unit:'pcs',minimum:2000});
+    const low=async who=>(await inbox(who)).items.filter(n=>n.sku==='LOW');
+    assert.equal((await low(owner)).length,1);
+    assert.equal((await low(staff)).length,0);
+    assert.equal((await low(other)).length,0);
+    const move=(kind,quantity,revision)=>call('stock/'+item.id+'/moves',owner,{kind,quantity,revision,note:''});
+    await move('receive',3000,0);
+    assert.equal((await low(owner)).length,0);
+    await move('loss',1000,1);
+    const id=(await low(owner))[0].id;
+    await call('inbox/'+id+'/read',owner,{},200,'PATCH');
+    await move('loss',1000,2);
+    assert.equal((await low(owner))[0].seen,true);
+    await prefs(owner,30,true,false);
+    assert.equal((await low(owner)).length,0);
+    await prefs(owner,30,true,true);
+    assert.equal((await low(owner)).length,1);
+  });
   await t.test('disabled employee loses access',async()=>{
     await call('team/members/'+staffId+'/disable',other,{},404,'PATCH');
     await call('team/members/'+staffId+'/disable',owner,{},200,'PATCH');

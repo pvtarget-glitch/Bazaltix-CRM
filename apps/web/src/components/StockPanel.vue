@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {computed,onMounted,ref} from 'vue'
+import {useRoute} from 'vue-router'
 import {useI18n} from 'vue-i18n'
 import {useAuthStore} from '@/stores/auth'
 import api from '@/api'
@@ -15,7 +16,8 @@ const {t,locale}=useI18n()
 const items=ref<Item[]>([])
 const moves=ref<Movement[]>([])
 const low=ref(false)
-const search=ref('')
+const route=useRoute()
+const search=ref(!props.orderId && typeof route.query.sku==='string'?route.query.sku:'')
 const busy=ref(false)
 const message=ref('')
 const error=ref('')

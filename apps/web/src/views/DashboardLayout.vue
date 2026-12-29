@@ -7,6 +7,7 @@
           <span class="version" :class="{matched:server===version,warning:server!==version}" :title="status">v{{version}}</span>
         </div>
       </div>
+      <RouterLink v-if="inbox.unread" to="/inbox" class="badge" :aria-label="t('inbox.title')">{{inbox.unread}}</RouterLink>
       <button class="menu-toggle" @click="toggleMenu" :aria-label="t('nav.toggleMenu')">
         <span></span>
         <span></span>
@@ -32,6 +33,9 @@
       </div>
 
       <nav class="sidebar-nav">
+        <RouterLink to="/inbox" class="nav-item">
+          <span>◉</span> {{ t('inbox.title') }} <span v-if="inbox.unread" class="badge">{{inbox.unread}}</span>
+        </RouterLink>
         <RouterLink to="/orders" class="nav-item">▦ {{ t('crm.orders') }}</RouterLink>
         <RouterLink to="/calendar" class="nav-item">▤ {{ t('crm.calendar') }}</RouterLink>
         <RouterLink to="/stock" class="nav-item">◫ {{ t('stock.title') }}</RouterLink>
@@ -91,10 +95,14 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
+import { useInbox } from '@/stores/inbox'
 import { useBookingsStore } from '@/stores/bookings'
 
 const { t } = useI18n()
 const auth = useAuthStore()
+const inbox=useInbox()
+let poll:number
+function refreshInbox(){if(!document.hidden)inbox.refresh()}
 const bookingsStore = useBookingsStore()
 const router = useRouter()
 const menuOpen = ref(false)
@@ -135,6 +143,9 @@ const initials = computed(() => {
 const botRunning = computed(() => auth.master?.botIsRunning)
 
 onMounted(() => {
+  refreshInbox()
+  poll=window.setInterval(refreshInbox,30000)
+  document.addEventListener('visibilitychange',refreshInbox)
   checkVersion()
   timer=window.setInterval(checkVersion,60000)
   window.addEventListener('focus',checkVersion)
@@ -143,6 +154,9 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  clearInterval(poll)
+  document.removeEventListener('visibilitychange',refreshInbox)
+  inbox.clear()
   clearInterval(timer)
   window.removeEventListener('focus',checkVersion)
   bookingsStore.disconnectSocket()
@@ -207,6 +221,7 @@ onUnmounted(() => {
   font-size: 10px; font-weight: 600; padding: 2px 7px;
   border-radius: 20px; min-width: 20px; text-align: center;
 }
+.mobile-header .badge{margin-right:8px;color:white;text-decoration:none;text-align:center;padding:6px}
 .bot-badge { background: #229ed9; }
 
 .sidebar-bottom { padding: 16px; border-top: 1px solid rgba(255,255,255,0.07); }

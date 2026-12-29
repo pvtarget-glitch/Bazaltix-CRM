@@ -21,6 +21,7 @@ const router = createRouter({
       component: () => import('@/views/DashboardLayout.vue'),
       meta: { requiresAuth: true },
       children: [
+        { path: 'inbox', component: () => import('@/views/InboxView.vue') },
         { path: 'orders', component: () => import('@/views/TeamView.vue') },
         { path: 'calendar', component: () => import('@/views/CalendarView.vue') },
         { path: 'stock', component: () => import('@/components/StockPanel.vue') },

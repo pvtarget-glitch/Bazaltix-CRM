@@ -357,6 +357,26 @@
   "validation": "Validation error",
   "serverError": "Server error"
  },
+ "inbox": {
+  "title": "Notifications",
+  "settings": "Preferences",
+  "before": "Remind before start",
+  "off": "Off",
+  "overdue": "Notify about overdue orders",
+  "low": "Low stock",
+  "all": "All",
+  "unread": "Unread",
+  "readAll": "Mark all read",
+  "empty": "No notifications here yet",
+  "read": "Mark read",
+  "limit": "Showing up to 100 notifications, unread first.",
+  "assigned": "New assignment",
+  "released": "Order reassigned",
+  "changed": "Order plan changed",
+  "cancelled": "Order cancelled",
+  "soon": "Starting soon",
+  "late": "Order overdue"
+},
  "stock": {
   "title": "Inventory",
   "materials": "Materials and parts",

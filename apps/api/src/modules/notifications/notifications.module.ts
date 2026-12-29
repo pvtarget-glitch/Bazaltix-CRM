@@ -1,3 +1,4 @@
+import { InboxController, InboxScheduler } from './inbox';
 import { AuthModule } from '../auth/auth.module';
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bull';
@@ -12,7 +13,8 @@ import { Booking } from '../bookings/entities/booking.entity';
     BullModule.registerQueue({ name: 'reminders' }),
     TypeOrmModule.forFeature([Booking]),
   ],
-  providers: [NotificationsService, RemindersProcessor, EventsGateway],
+  controllers: [InboxController],
+  providers: [InboxScheduler, NotificationsService, RemindersProcessor, EventsGateway],
   exports: [NotificationsService, EventsGateway],
 })
 export class NotificationsModule {}
