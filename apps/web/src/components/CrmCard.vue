@@ -13,6 +13,7 @@ type Contact = {id:string;firstName:string;lastName:string;phone:string;notes:st
 type Summary = {id:string;title:string;stage:string;createdAt:string}
 type Entry = {id:string;createdAt:string;actor:string;changes:Record<string,string>}
 type Order = Summary & {
+  cmsRequestId:string|null
   startsAt:string|null; endsAt:string|null; bookingId:string|null; client:Contact; revision:number; description:string; assigneeId:string
   members:{id:string;name:string;isActive:boolean}[]; history:Entry[]
 }
@@ -93,6 +94,7 @@ defineExpose({open})
     <form @submit.prevent="save">
       <template v-if="order">
         <small>{{date(order.createdAt)}}</small>
+        <small v-if="order.cmsRequestId">Bazaltix CMS · {{order.cmsRequestId}}</small>
         <button type="button" class="link" @click="open('client',order.client.id)">
           {{order.client.firstName}} {{order.client.lastName}} {{order.client.phone}} ↗
         </button>

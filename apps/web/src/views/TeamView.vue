@@ -10,7 +10,7 @@ const card = ref<InstanceType<typeof CrmCard>>()
 
 type Person = {id:string; name:string; isActive:boolean; role:'owner'|'staff'}
 type Customer = {id:string; firstName:string; lastName?:string; phone?:string}
-type Order = {startsAt:string|null; bookingId:string|null; id:string; title:string; stage:string; revision:number; clientId:string; assigneeId:string}
+type Order = {cmsRequestId:string|null; startsAt:string|null; bookingId:string|null; id:string; title:string; stage:string; revision:number; clientId:string; assigneeId:string}
 const { t } = useI18n()
 const route = useRoute()
 const me = useAuthStore().master
@@ -30,7 +30,7 @@ const names = computed(() => new Map(members.value.map(m => [m.id,m.name])))
 const people = computed(() => new Map(clients.value.map(c => [c.id,c])))
 const label = (c?:Customer) => c ? [c.firstName,c.lastName,c.phone].filter(Boolean).join(' ') : ''
 const visible = computed(() => orders.value.filter(o =>
-  [o.title,label(people.value.get(o.clientId)),names.value.get(o.assigneeId)].join(' ').toLowerCase().includes(search.value.trim().toLowerCase())
+  [o.title,o.cmsRequestId,label(people.value.get(o.clientId)),names.value.get(o.assigneeId)].join(' ').toLowerCase().includes(search.value.trim().toLowerCase())
 ))
 async function load() {
   const [{data}, customers] = await Promise.all([api.get('/team'),api.get('/clients')])
@@ -92,6 +92,7 @@ watch(team,()=>{ search.value=''; modal.value?.close(); run() })
         <section v-for="stage in stages" :key="stage">
           <h3>{{t('crm.'+stage)}} · {{visible.filter(o=>o.stage===stage).length}}</h3>
           <article v-for="o in visible.filter(x=>x.stage===stage)" :key="o.id">
+            <small class="source" v-if="o.cmsRequestId">Bazaltix CMS · {{o.cmsRequestId}}</small>
             <button class="details" @click="card?.open('order',o.id)">{{o.title}} ↗</button>
             <p>{{ label(people.get(o.clientId)) }}</p>
             <small>{{ names.get(o.assigneeId) }}</small>
@@ -150,6 +151,7 @@ button:hover{border-color:var(--accent2)}
 h3{font-size:15px;margin-bottom:18px}h3:before{content:'';display:inline-block;background:var(--dot);border-radius:50%;width:9px;height:9px;margin-right:8px}
 article,dialog{padding:16px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text);margin-bottom:12px}
 button.details{background:transparent;padding:3px 0;text-align:left;width:100%;overflow-wrap:anywhere;color:#c4b5fd}
+.source{display:block;color:#81d9be;font-size:12px;margin-bottom:6px}
 article select{margin-top:16px;font-size:13px}
 dialog{margin:auto;width:min(94vw,445px);padding:24px}
 dialog::backdrop{background:#000a}label{display:block;margin:16px 0}label input,label select{display:block;margin-top:6px}

@@ -1,3 +1,4 @@
+import { CmsController } from './modules/team/cms.controller';
 import { StockController } from './modules/team/stock.controller';
 import { FinanceController } from './modules/team/finance.controller';
 import { TeamController } from './modules/team/team.controller';
@@ -19,7 +20,7 @@ import { HealthModule } from './modules/health/health.module';
 import { databaseConfig } from './config/database.config';
 
 @Module({
-  controllers: [TeamController, FinanceController, StockController],
+  controllers: [CmsController, TeamController, FinanceController, StockController],
   imports: [
     // Config
     ConfigModule.forRoot({ isGlobal: true, envFilePath: '.env' }),

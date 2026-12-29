@@ -17,6 +17,7 @@ export class WorkOrder {
   @PrimaryGeneratedColumn('uuid') id: string;
   @Column('uuid') organizationId: string;
   @Column() title: string;
+  @Column("varchar",{nullable:true}) cmsRequestId:string|null;
   @Column("timestamptz",{nullable:true}) startsAt: Date | null;
   @Column("timestamptz",{nullable:true}) endsAt: Date | null;
   @Column("uuid",{nullable:true}) bookingId: string | null;

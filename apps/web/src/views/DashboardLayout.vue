@@ -67,6 +67,7 @@
           <span>🤖</span> {{ t('nav.bot') }}
           <span v-if="botRunning" class="badge bot-badge">ON</span>
         </RouterLink>
+        <RouterLink v-if="auth.master?.role==='owner'" to="/cms" class="nav-item">◈ Bazaltix CMS</RouterLink>
         <RouterLink to="/settings" class="nav-item">
           <span>🔧</span> {{ t('nav.settings') }}
         </RouterLink>

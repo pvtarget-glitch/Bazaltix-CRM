@@ -331,6 +331,42 @@ test('tenant access, order lifecycle and booking concurrency', async t => {
     assert.equal(result.title,'=2+2');
     assert.ok(!(await call(daily,other)).orders.some(x=>x.id===o.id));
   });
+  await t.test('CMS keys are scoped and revocable, simultaneous deliveries create one order',async()=>{
+    const setup={assignee:staffId};
+    await call('cms/connect',staff,setup,403);
+    await call('cms/connect',other,setup,400);
+    await call('cms',staff,undefined,403);
+    const authorize=async()=>({accessToken:(await call('cms/connect',owner,setup)).token});
+    const key=await authorize();
+    await call('team',key,undefined,401);
+    await call('cms/pending',owner,{ids:[]},401);
+    const state=await call('cms',owner);
+    assert.ok(!JSON.stringify(state).includes(key.accessToken));
+    const created=Number(state.link.since);
+    const lead={id:'a1234567deadbeef',created,expires:created+86400,form:'Contact',path:'/test',
+      name:'Client',phone:'+7 (999) 000-00-00',message:'Call back'};
+    const pending=()=>call('cms/pending',key,{ids:[lead.id]},200);
+    assert.deepEqual((await pending()).pending,[lead.id]);
+    await call('cms/requests',key,{...lead,created:created-1},400);
+    await call('cms/requests',key,{...lead,expires:created},400);
+    await call('cms/requests',key,{...lead,organizationId:other.master.id},400);
+    const before=(await call('clients',owner)).length;
+    const deliver=()=>call('cms/requests',key,lead,200);
+    const results=await Promise.all([deliver(),deliver()]);
+    assert.equal(results.filter(r=>r.created).length,1);
+    assert.equal((await call('clients',owner)).length,before+1);
+    const order=(await call('team',staff)).orders.find(o=>o.cmsRequestId===lead.id);
+    assert.equal(order.assigneeId,staffId);
+    assert.ok((await inbox(staff)).items.some(n=>n.orderId===order.id));
+    assert.deepEqual((await pending()).pending,[]);
+    assert.equal((await call('cms',other)).imported,0);
+    const rotated=await authorize();
+    await call('cms/requests',key,lead,401);
+    assert.equal((await call('cms/requests',rotated,lead,200)).created,false);
+    await call('cms',owner,undefined,200,'DELETE');
+    await call('cms/requests',rotated,lead,401);
+    assert.equal((await call('cms',owner)).imported,1);
+  });
   await t.test('disabled employee loses access',async()=>{
     await call('team/members/'+staffId+'/disable',other,{},404,'PATCH');
     await call('team/members/'+staffId+'/disable',owner,{},200,'PATCH');
