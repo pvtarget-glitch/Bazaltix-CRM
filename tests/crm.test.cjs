@@ -86,6 +86,80 @@ test('tenant access, order lifecycle and booking concurrency', async t => {
     await bookings.cancelByClient(owner.master.id,id,'123');
     assert.notEqual((await book()).id,id);
   });
+  await t.test('calendar isolates teams, permits adjacent work and checks transfers',async()=>{
+    const iso=m=>new Date(baseTime+m*60000).toISOString();
+    const baseTime=Date.now()+5*3600000;
+    const plan={name:'Customer',title:'Repair',assigneeId:staffId,startsAt:iso(0),durationMinutes:60};
+    const create=(d,status=201)=>call('team/orders',owner,{...plan,...d},status);
+    const first=await create({});
+    await create({startsAt:iso(59)},409);
+    await create({durationMinutes:0},400);
+    const next=await create({startsAt:iso(60)});
+    const concurrent=await create({assigneeId:owner.master.id});
+    const patch=(id,d,status=200)=>call('team/orders/'+id,owner,d,status,'PATCH');
+    await patch(first.id,{assigneeId:owner.master.id},409);
+    await patch(first.id,{startsAt:iso(10)},409);
+    const url='team/calendar?from='+iso(-1)+'&to='+iso(120);
+    assert.equal((await call(url,other)).events.length,0);
+    assert.equal((await call(url,staff)).events.length,3);
+    await patch(first.id,{stage:'cancelled'});
+    await patch(concurrent.id,{assigneeId:staffId});
+    await patch(first.id,{stage:'new'},409);
+    await patch(next.id,{startsAt:null});
+    assert.equal((await call(url,staff)).events.length,1);
+    await call('team/calendar?from=bad&to=bad',owner,undefined,400);
+  });
+  await t.test('manual and Telegram requests race for one interval, cancellation releases time',async()=>{
+    const startsAt=new Date(Date.now()+10*3600000).toISOString();
+    const slot=await call('slots',owner,{startsAt});
+    const bookings=app.get(BookingsService);
+    const book=()=>bookings.create(owner.master.id,{slotId:slot.id,clientTelegramId:'900',clientFirstName:'Mia'});
+    const plan={title:'Fix',name:'Max',assigneeId:owner.master.id,startsAt};
+    const manual=()=>fetch(base+'/team/orders',{method:'POST',headers:{'Content-Type':'application/json',
+      Authorization:'Bearer '+owner.accessToken},body:JSON.stringify(plan)});
+    const [response,b]=await Promise.all([manual(),book().catch(e=>e.getStatus())]);
+    assert.deepEqual([response.status,b===409?409:201].sort(),[201,409]);
+    if(response.ok) {
+      const o=await response.json();
+      await call('slots/'+slot.id+'/status',owner,{status:'blocked'},409,'PATCH');
+      const slots=app.get(require('../apps/api/dist/modules/slots/slots.service').SlotsService);
+      const day=require('date-fns').format(new Date(startsAt),'yyyy-MM-dd');
+      assert.ok(!(await slots.getFreeSlotsForDate(owner.master.id,day)).some(x=>x.id===slot.id));
+      await call('team/orders/'+o.id,owner,{startsAt:null},200,'PATCH');
+    }
+    const booking=response.ok?await book():b;
+    const linked=(await call('team',owner)).orders.find(o=>o.bookingId===booking.id);
+    assert.ok(linked);
+    await call('team/orders/'+linked.id,owner,{stage:'cancelled'},409,'PATCH');
+    await call('team/orders',owner,plan,409);
+    await bookings.cancelByClient(owner.master.id,booking.id,'900');
+    assert.equal((await call('team/orders/'+linked.id,owner)).stage,'cancelled');
+    await call('team/orders',owner,plan);
+  });
+  await t.test('overlapping free slot disappears from both calendars and returns after cancellation',async()=>{
+    const start=new Date(Date.now()+16*3600000);
+    const slot=await call('slots',owner,{startsAt:start.toISOString()});
+    const day=require('date-fns').format(start,'yyyy-MM-dd');
+    const slots=app.get(require('../apps/api/dist/modules/slots/slots.service').SlotsService);
+    const visible=async expected=>{
+      const bot=await slots.getFreeSlotsForDate(owner.master.id,day);
+      const web=await call('slots?from='+day+'&to='+day,owner);
+      for(const list of [bot,web]) assert.equal(list.some(x=>x.id===slot.id),expected);
+    };
+    await visible(true);
+    const manual=await call('team/orders',owner,{title:'Service',name:'Alex',assigneeId:owner.master.id,
+      startsAt:new Date(+start+1800000).toISOString(),durationMinutes:15});
+    await visible(false);
+    await call('team/orders/'+manual.id,owner,{stage:'cancelled'},200,'PATCH');
+    await visible(true);
+  });
+  await t.test('blocked time prevents manual scheduling',async()=>{
+    const startsAt=new Date(Date.now()+13*3600000).toISOString();
+    await call('slots',owner,{startsAt});
+    const result=await call('slots/block',owner,{from:startsAt,to:new Date(+new Date(startsAt)+50000).toISOString()});
+    assert.equal(result.blocked,1);
+    await call('team/orders',owner,{title:'Fix',name:'Max',assigneeId:owner.master.id,startsAt},409);
+  });
   await t.test('disabled employee loses access',async()=>{
     await call('team/members/'+staffId+'/disable',other,{},404,'PATCH');
     await call('team/members/'+staffId+'/disable',owner,{},200,'PATCH');

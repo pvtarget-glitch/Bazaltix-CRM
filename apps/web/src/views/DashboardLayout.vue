@@ -29,6 +29,7 @@
 
       <nav class="sidebar-nav">
         <RouterLink to="/orders" class="nav-item">▦ {{ t('crm.orders') }}</RouterLink>
+        <RouterLink to="/calendar" class="nav-item">▤ {{ t('crm.calendar') }}</RouterLink>
         <RouterLink to="/team" class="nav-item">◎ {{ t('crm.team') }}</RouterLink>
         <RouterLink to="/dashboard" class="nav-item">
           <span>📅</span> {{ t('nav.dashboard') }}

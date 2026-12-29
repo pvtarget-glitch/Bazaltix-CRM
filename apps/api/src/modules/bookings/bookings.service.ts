@@ -1,4 +1,5 @@
-import { Master } from '../masters/entities/master.entity';
+import { lockCalendar, checkTime } from '../team/calendar';
+import { WorkOrder } from '../team/entities';
 import { Service } from '../services/entities/service.entity';
 import {
   Injectable, NotFoundException, BadRequestException,
@@ -33,15 +34,17 @@ export class BookingsService {
   // ── Create booking (called from Telegram bot) ──────────────────────────────
   async create(masterId: string, dto: CreateBookingDto): Promise<Booking> {
     const id = await this.bookingRepo.manager.transaction(async tx => {
+      const master = await lockCalendar(tx,masterId);
       const slot = await tx.findOne(Slot, {
         where: { id: dto.slotId, masterId }, lock: { mode: 'pessimistic_write' },
       });
       if (!slot || slot.status !== SlotStatus.FREE || slot.startsAt <= new Date()) {
         throw new ConflictException('Slot no longer available');
       }
-      const master = await tx.findOneByOrFail(Master, { id: masterId, isActive: true });
+      await checkTime(tx,masterId,slot.startsAt,slot.endsAt);
       const serviceId = dto.serviceId || slot.serviceId;
-      if (serviceId && !await tx.existsBy(Service, { id: serviceId, masterId, isActive:true })) {
+      const service = serviceId ? await tx.findOneBy(Service,{id:serviceId,masterId,isActive:true}) : null;
+      if (serviceId && !service) {
         throw new BadRequestException('Invalid service');
       }
       const key = { organizationId: master.organizationId, telegramId: dto.clientTelegramId };
@@ -51,6 +54,13 @@ export class BookingsService {
       await tx.update(Slot, slot.id, {status:SlotStatus.BOOKED, serviceId});
       const booking = await tx.save(Booking, {slotId:slot.id, clientId:client.id,
         clientNote:dto.note, status:BookingStatus.PENDING});
+      const order = await tx.save(WorkOrder,{
+        organizationId:master.organizationId,assigneeId:masterId,clientId:client.id,bookingId:booking.id,
+        startsAt:slot.startsAt,endsAt:slot.endsAt,title:service?.name.slice(0,150)||'Telegram',
+        description:dto.note?.slice(0,4000)||''
+      });
+      await tx.query('INSERT INTO order_events ("orderId",actor,changes) VALUES ($1,$2,$3)',
+        [order.id,'Telegram',JSON.stringify({created:true,assignee:master.name,stage:'new',startsAt:slot.startsAt})]);
       return booking.id;
     });
     const saved = await this.findById(id);
@@ -162,6 +172,13 @@ export class BookingsService {
   ): Promise<Booking> {
     await this.bookingRepo.manager.transaction(async tx => {
       await tx.findOneOrFail(Slot, {where:{id: booking.slotId}, lock:{mode:'pessimistic_write'}});
+      const linked = await tx.findOne(WorkOrder,{where:{bookingId:booking.id},lock:{mode:'pessimistic_write'}});
+      if (linked) {
+        await tx.update(WorkOrder,linked.id,{stage:'cancelled',bookingId:null,revision:linked.revision+1});
+        await tx.query('INSERT INTO order_events ("orderId",actor,changes) VALUES ($1,$2,$3)',
+          [linked.id,status===BookingStatus.CANCELLED_BY_CLIENT?'Telegram':booking.slot.master.name,
+            JSON.stringify({stage:'cancelled'})]);
+      }
       const removed = await tx.delete(Booking, { id:booking.id, slotId:booking.slotId });
       if (!removed.affected) throw new ConflictException('Booking already cancelled');
       await tx.update(Slot, booking.slotId, {status:SlotStatus.FREE, serviceId:null});

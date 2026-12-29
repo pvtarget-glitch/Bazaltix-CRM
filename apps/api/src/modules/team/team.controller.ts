@@ -1,5 +1,6 @@
 import { EventsGateway } from '../notifications/events.gateway';
-import { Body, Controller, Get, Post, Param, Patch, UseGuards, ForbiddenException,
+import { checkTime, lockCalendar, Planning, windowFor } from "./calendar";
+import { Query, Body, Controller, Get, Post, Param, Patch, UseGuards, ForbiddenException,
   NotFoundException, ConflictException, ParseUUIDPipe, BadRequestException } from '@nestjs/common';
 import { IsInt, Min, ValidateIf, IsIn, IsString, MinLength, MaxLength, IsEmail, IsUUID, IsOptional, Matches } from 'class-validator';
 import { EntityManager, DataSource } from 'typeorm';
@@ -16,14 +17,14 @@ class StaffDto {
   @IsEmail() email: string;
   @IsString() @MinLength(8) @MaxLength(72) password: string;
 }
-class OrderDto {
+class OrderDto extends Planning {
   @IsString() @Matches(/\S/) @MaxLength(150) title: string;
   @IsUUID() assigneeId: string;
   @IsOptional() @IsUUID() clientId?: string;
   @IsOptional() @IsString() @MaxLength(80) name?: string;
   @IsOptional() @IsString() @MaxLength(32) phone?: string;
 }
-class EditOrder {
+class EditOrder extends Planning {
   @ValidateIf((_,v)=>v!==undefined) @IsInt() @Min(1) revision?: number;
   @ValidateIf((_,v)=>v!==undefined) @IsUUID() assigneeId?: string;
   @ValidateIf((_,v)=>v!==undefined) @IsString() @Matches(/\S/) @MaxLength(150) title?: string;
@@ -79,17 +80,17 @@ export class TeamController {
   async create(@CurrentMaster() me: Master, @Body() dto: OrderDto) {
     const {organizationId} = me;
     return this.db.manager.transaction(async tx => {
-      const assignee = await tx.findOne(Master, {where:{id:dto.assigneeId, organizationId, isActive:true},
-        lock:{mode:'pessimistic_read'}});
-      if (!assignee) throw new NotFoundException('Assignee unavailable');
+      const assignee = await lockCalendar(tx,dto.assigneeId,organizationId);
+      const time = windowFor(dto);
+      if (time.startsAt) await checkTime(tx,assignee.id,time.startsAt,time.endsAt);
       if (!dto.clientId && !dto.name?.trim()) throw new BadRequestException('Client required');
       const client = dto.clientId
         ? await tx.findOneBy(Client, {id:dto.clientId, organizationId})
         : await tx.save(Client, {organizationId,firstName:dto.name!.trim(),phone:dto.phone?.trim()});
       if (!client) throw new NotFoundException('Client unavailable');
-      const order = await tx.save(WorkOrder, {organizationId, title:dto.title.trim(),
+      const order = await tx.save(WorkOrder, {...time,organizationId, title:dto.title.trim(),
         assigneeId:assignee.id, clientId:client.id});
-      await this.record(tx, order.id, me.name, {created:true, assignee:assignee.name, stage:'new'});
+      await this.record(tx, order.id, me.name, {created:true, assignee:assignee.name, startsAt:time.startsAt, stage:'new'});
       return order;
     });
   }
@@ -97,6 +98,25 @@ export class TeamController {
   private record(tx: EntityManager, id: string, actor: string, changes: Record<string,unknown>) {
     return tx.query('INSERT INTO order_events ("orderId",actor,changes) VALUES ($1,$2,$3)',
       [id, actor, JSON.stringify(changes)]);
+  }
+
+  @Get('calendar')
+  async calendar(@CurrentMaster() me:Master, @Query('from') from:string, @Query('to') to:string) {
+    const start = new Date(from), end = new Date(to);
+    if (!(+end > +start) || +end - +start > 32*86400000) throw new BadRequestException();
+    const members = await this.db.manager.find(Master,{where:{organizationId:me.organizationId},
+      select:['id','name','isActive'],order:{name:'ASC'}});
+    const events = await this.db.query(`
+      SELECT w.id,w.title,w.stage::text AS stage,w."assigneeId",w."startsAt",w."endsAt",b.status::text AS booking,
+        concat_ws(' ',c."firstName",c."lastName") AS customer
+      FROM work_orders w JOIN clients c ON c.id=w."clientId" AND c."organizationId"=w."organizationId"
+      LEFT JOIN bookings b ON b.id=w."bookingId"
+      WHERE w."organizationId"=$1 AND w.stage!='cancelled' AND w."startsAt"<$3 AND w."endsAt">$2
+      UNION ALL SELECT s.id,'','blocked',s."masterId",s."startsAt",s."endsAt",NULL,NULL
+      FROM slots s JOIN masters m ON m.id=s."masterId" WHERE m."organizationId"=$1
+      AND s.status='blocked' AND s."startsAt"<$3 AND s."endsAt">$2 ORDER BY "startsAt"
+    `,[me.organizationId,start,end]);
+    return {members,events};
   }
 
   @Get('orders/:id')
@@ -121,14 +141,31 @@ export class TeamController {
       if (!order || (me.role !== 'owner' && order.assigneeId !== me.id)) throw new NotFoundException();
       if (dto.revision !== undefined && order.revision !== dto.revision) throw new ConflictException();
       const changes: Record<string,string> = {};
-      if (dto.assigneeId && dto.assigneeId !== order.assigneeId) {
-        const member = await tx.findOne(Master,{where:{id:dto.assigneeId,organizationId,isActive:true},
-          lock:{mode:'pessimistic_read'}});
-        if (!member) throw new NotFoundException();
-        order.assigneeId = member.id;
-        changes.assignee = member.name;
+      const transfer = dto.assigneeId && dto.assigneeId !== order.assigneeId;
+      if (order.bookingId && (transfer || dto.startsAt!==undefined || dto.stage==='cancelled')) {
+        throw new ConflictException('MANAGE_BOOKING');
       }
+      if (dto.durationMinutes!==undefined && dto.startsAt===undefined) throw new BadRequestException();
+      if (dto.startsAt!==undefined) {
+        const time = windowFor(dto);
+        if (time.startsAt?.getTime()!==order.startsAt?.getTime() || time.endsAt?.getTime()!==order.endsAt?.getTime()) {
+          Object.assign(order,time);
+          changes.startsAt = time.startsAt?.toISOString() ?? '';
+          changes.endsAt = time.endsAt?.toISOString() ?? '';
+        }
+      }
+      const reopen = order.stage==='cancelled' && dto.stage && dto.stage!=='cancelled';
       if (dto.stage && dto.stage !== order.stage) changes.stage = order.stage = dto.stage;
+      if (transfer || reopen || changes.startsAt!==undefined) {
+        const member = await lockCalendar(tx,dto.assigneeId ?? order.assigneeId,organizationId);
+        if (transfer) {
+          order.assigneeId = member.id;
+          changes.assignee = member.name;
+        }
+        if (order.startsAt && order.endsAt && order.stage!=='cancelled') {
+          await checkTime(tx,member.id,order.startsAt,order.endsAt,order.id);
+        }
+      }
       if (dto.title && dto.title.trim() !== order.title) changes.title = order.title = dto.title.trim();
       if (dto.description !== undefined && dto.description.trim() !== order.description) {
         order.description = dto.description.trim();

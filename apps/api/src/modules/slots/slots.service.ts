@@ -1,3 +1,4 @@
+import { availableSlot, lockCalendar, checkTime } from '../team/calendar';
 import { Service } from '../services/entities/service.entity';
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -28,45 +29,34 @@ export class SlotsService {
     const from = query.from ? parseISO(query.from) : startOfMonth(new Date());
     const to = query.to ? parseISO(query.to) : endOfMonth(new Date());
 
-    return this.slotRepo.find({
-      where: {
-        masterId,
-        startsAt: Between(startOfDay(from), endOfDay(to)),
-        ...(query.status ? { status: query.status } : {}),
-      },
-      relations: ['service', 'booking', 'booking.client'],
-      order: { startsAt: 'ASC' },
-    });
+    const qb = this.slotRepo.createQueryBuilder('slot')
+      .leftJoinAndSelect('slot.service','service')
+      .leftJoinAndSelect('slot.booking','booking')
+      .leftJoinAndSelect('booking.client','client')
+      .where('slot.masterId=:masterId',{masterId})
+      .andWhere('slot.startsAt BETWEEN :start AND :end',{start:startOfDay(from),end:endOfDay(to)})
+      .andWhere(`(slot.status!='free' OR (${availableSlot}))`);
+    if (query.status) qb.andWhere('slot.status=:status',{status:query.status});
+    return qb.orderBy('slot.startsAt','ASC').getMany();
   }
 
   // ── Get free slots for a specific date (public - for bot) ──────────────────
   async getFreeSlotsForDate(masterId: string, dateStr: string): Promise<Slot[]> {
     const date = parseISO(dateStr);
-    return this.slotRepo.find({
-      where: {
-        masterId,
-        status: SlotStatus.FREE,
-        startsAt: Between(startOfDay(date), endOfDay(date)),
-      },
-      relations: ['service'],
-      order: { startsAt: 'ASC' },
-    });
+    return this.free(masterId,new Date(Math.max(+startOfDay(date),Date.now())),endOfDay(date))
+      .leftJoinAndSelect('slot.service','service').getMany();
   }
 
-  // ── Get available dates (for calendar in bot) ──────────────────────────────
+  private free(masterId:string,from:Date,to:Date) {
+    return this.slotRepo.createQueryBuilder('slot')
+      .where('slot.masterId=:masterId AND slot.status=:status',{masterId,status:SlotStatus.FREE})
+      .andWhere('slot.startsAt BETWEEN :from AND :to',{from,to})
+      .andWhere(availableSlot).orderBy('slot.startsAt','ASC');
+  }
+
   async getAvailableDates(masterId: string): Promise<string[]> {
     const from = new Date();
-    const to = addDays(from, 60);
-
-    const slots = await this.slotRepo.find({
-      where: {
-        masterId,
-        status: SlotStatus.FREE,
-        startsAt: Between(from, to),
-      },
-      select: ['startsAt'],
-      order: { startsAt: 'ASC' },
-    });
+    const slots = await this.free(masterId,from,addDays(from,60)).select(['slot.startsAt']).getMany();
 
     // Unique dates
     const unique = new Set(slots.map(s => format(s.startsAt, 'yyyy-MM-dd')));
@@ -182,27 +172,27 @@ export class SlotsService {
 
   // ── Block a date range ─────────────────────────────────────────────────────
   async blockRange(masterId: string, dto: BlockRangeDto): Promise<{ blocked: number }> {
-    const result = await this.slotRepo.update(
-      {
-        masterId,
-        status: SlotStatus.FREE,
-        startsAt: Between(parseISO(dto.from), parseISO(dto.to)),
-      },
-      { status: SlotStatus.BLOCKED },
-    );
-    return { blocked: result.affected || 0 };
+    return this.slotRepo.manager.transaction(async tx=>{
+      await lockCalendar(tx,masterId);
+      const result = await tx.query(`UPDATE slots slot SET status='blocked'
+        WHERE slot."masterId"=$1 AND slot.status='free' AND slot."startsAt" BETWEEN $2 AND $3
+        AND ${availableSlot} RETURNING slot.id`,[masterId,parseISO(dto.from),parseISO(dto.to)]);
+      return {blocked:result[1]};
+    });
   }
 
-  // ── Update slot status ─────────────────────────────────────────────────────
-  async updateStatus(masterId: string, slotId: string, status: SlotStatus): Promise<Slot> {
-    const slot = await this.slotRepo.findOne({
-      where: { id: slotId, masterId },
-    });
-    if (!slot) throw new NotFoundException('Slot not found');
+  async updateStatus(masterId:string,slotId:string,status:SlotStatus):Promise<Slot> {
     if (![SlotStatus.BLOCKED,SlotStatus.FREE].includes(status)) throw new BadRequestException();
-    const result = await this.slotRepo.update({id:slotId, masterId, status:Not(SlotStatus.BOOKED)}, {status});
-    if (!result.affected) throw new BadRequestException('Slot is booked');
-    return {...slot, status};
+    return this.slotRepo.manager.transaction(async tx=>{
+      await lockCalendar(tx,masterId);
+      const slot=await tx.findOne(Slot,{where:{id:slotId,masterId},lock:{mode:'pessimistic_write'}});
+      if (!slot) throw new NotFoundException();
+      if (slot.status===SlotStatus.BOOKED) throw new BadRequestException('Slot is booked');
+      if (slot.status===status) return slot;
+      if (status===SlotStatus.BLOCKED) await checkTime(tx,masterId,slot.startsAt,slot.endsAt);
+      slot.status=status;
+      return tx.save(slot);
+    });
   }
 
   // ── Delete slot ────────────────────────────────────────────────────────────

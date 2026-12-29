@@ -4,12 +4,13 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import api from '@/api'
+import PlanningFields from '@/components/PlanningFields.vue'
 import CrmCard from '@/components/CrmCard.vue'
 const card = ref<InstanceType<typeof CrmCard>>()
 
 type Person = {id:string; name:string; isActive:boolean; role:'owner'|'staff'}
 type Customer = {id:string; firstName:string; lastName?:string; phone?:string}
-type Order = {id:string; title:string; stage:string; revision:number; clientId:string; assigneeId:string}
+type Order = {startsAt:string|null; bookingId:string|null; id:string; title:string; stage:string; revision:number; clientId:string; assigneeId:string}
 const { t } = useI18n()
 const route = useRoute()
 const me = useAuthStore().master
@@ -23,7 +24,7 @@ const search = ref('')
 const busy = ref(false)
 const modal = ref<HTMLDialogElement>()
 const stages = ['new','active','done','cancelled']
-const blank = () => ({name:'',phone:'',title:'',clientId:'',assigneeId:me.id,email:'',password:''})
+const blank = () => ({start:'',duration:60,name:'',phone:'',title:'',clientId:'',assigneeId:me.id,email:'',password:''})
 const form = ref(blank())
 const names = computed(() => new Map(members.value.map(m => [m.id,m.name])))
 const people = computed(() => new Map(clients.value.map(c => [c.id,c])))
@@ -46,14 +47,14 @@ async function run(action?:()=>Promise<unknown>) {
     modal.value?.close()
     await load()
   } catch (e:any) {
-    if(e.response?.status===409) { error.value=t("crm.conflict"); await load(); return }
+    if(e.response?.status===409) { error.value=t(e.response.data?.message==="TIME_BUSY"?"crm.busyTime":"crm.conflict"); await load(); return }
     error.value = e.response?.data?.message || t('crm.error')
   } finally { busy.value = false }
 }
 function create() {
-  const {name,email,password,title,phone,assigneeId,clientId} = form.value
+  const {start,duration,name,email,password,title,phone,assigneeId,clientId} = form.value
   return run(() => team.value ? api.post('/team/members',{name,email,password})
-    : api.post('/team/orders',{title,assigneeId,...(clientId ? {clientId} : {name,phone})}))
+    : api.post('/team/orders',{title,assigneeId,...(start?{startsAt:new Date(start).toISOString(),durationMinutes:duration}:{}),...(clientId ? {clientId} : {name,phone})}))
 }
 function move(o:Order, event:Event) {
   const el=event.target as HTMLSelectElement
@@ -94,8 +95,9 @@ watch(team,()=>{ search.value=''; modal.value?.close(); run() })
             <button class="details" @click="card?.open('order',o.id)">{{o.title}} ↗</button>
             <p>{{ label(people.get(o.clientId)) }}</p>
             <small>{{ names.get(o.assigneeId) }}</small>
-            <select :value="o.stage" :aria-label="o.title" :disabled="busy || (me.role!=='owner' && o.assigneeId!==me.id)" @change="move(o,$event)">
-              <option v-for="s in stages" :key="s" :value="s">{{t('crm.'+s)}}</option>
+            <p v-if="o.startsAt"><small>{{o.bookingId?'Telegram · ':''}}{{new Date(o.startsAt).toLocaleString($i18n.locale,{dateStyle:'short',timeStyle:'short'})}}</small></p>
+            <select :value="o.stage"  :aria-label="o.title" :disabled="busy || (me.role!=='owner' && o.assigneeId!==me.id)" @change="move(o,$event)">
+              <option v-for="s in stages.filter(x=>!o.bookingId || x!=='cancelled')" :key="s" :value="s">{{t('crm.'+s)}}</option>
             </select>
           </article>
           <small v-if="!visible.some(o=>o.stage===stage)">{{ t('crm.empty') }}</small>
@@ -121,6 +123,7 @@ watch(team,()=>{ search.value=''; modal.value?.close(); run() })
           <label>{{t('crm.assignee')}}<select v-model="form.assigneeId" required>
             <option v-for="m in members.filter(x=>x.isActive)" :key="m.id" :value="m.id">{{m.name}}</option>
           </select></label>
+          <PlanningFields v-model:start="form.start" v-model:duration="form.duration" />
         </template>
         <p v-if="error" role="alert">{{error}}</p>
         <footer><button type="button" class="outline" @click="modal?.close()">{{t('common.cancel')}}</button>

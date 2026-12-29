@@ -22,6 +22,7 @@ const router = createRouter({
       meta: { requiresAuth: true },
       children: [
         { path: 'orders', component: () => import('@/views/TeamView.vue') },
+        { path: 'calendar', component: () => import('@/views/CalendarView.vue') },
         { path: 'team', component: () => import('@/views/TeamView.vue') },
         { path: '', redirect: '/orders' },
         { path: 'dashboard', name: 'Dashboard', component: () => import('@/views/DashboardView.vue') },

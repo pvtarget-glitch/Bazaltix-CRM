@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import PlanningFields from './PlanningFields.vue'
+import { format } from 'date-fns'
 import api from '@/api'
 import { useAuthStore } from '@/stores/auth'
 
@@ -9,7 +11,7 @@ type Contact = {id:string;firstName:string;lastName:string;phone:string;notes:st
 type Summary = {id:string;title:string;stage:string;createdAt:string}
 type Entry = {id:string;createdAt:string;actor:string;changes:Record<string,string>}
 type Order = Summary & {
-  client:Contact; revision:number; description:string; assigneeId:string
+  startsAt:string|null; endsAt:string|null; bookingId:string|null; client:Contact; revision:number; description:string; assigneeId:string
   members:{id:string;name:string;isActive:boolean}[]; history:Entry[]
 }
 const emit = defineEmits(['saved'])
@@ -23,11 +25,18 @@ const error = ref('')
 const editable = ref(false)
 const date = (value:string) => new Date(value).toLocaleString(locale.value,{dateStyle:'medium',timeStyle:'short'})
 const heading = computed(()=>t(order.value?'crm.order':'crm.customer'))
+const start=ref('')
+const duration=ref(60)
 let original = ''
+let initialStart = ''
+let initialDuration = 60
 function fields() {
   if (order.value) {
     const {title,description,stage,assigneeId,revision} = order.value
-    return {title,description,stage,revision,...(me.role==='owner'?{assigneeId}:{})}
+    const changed = start.value!==initialStart || duration.value!==initialDuration
+    const plan = !changed || order.value.bookingId ? {} : start.value ?
+      {startsAt:new Date(start.value).toISOString(),durationMinutes:duration.value} : {startsAt:null}
+    return {title,description,stage,revision,...plan,...(me.role==='owner'?{assigneeId}:{})}
   }
   if (client.value) {
     const {firstName,lastName,phone,notes} = client.value
@@ -48,6 +57,8 @@ async function open(kind:Kind,id:string) {
   try {
     if (kind==='order') {
       const {data} = await api.get<Order>('/team/orders/'+id)
+      initialStart=start.value=data.startsAt?format(new Date(data.startsAt),"yyyy-MM-dd'T'HH:mm"):''
+      initialDuration=duration.value=data.startsAt && data.endsAt?Math.round((Date.parse(data.endsAt)-Date.parse(data.startsAt))/60000):60
       order.value=data
       editable.value=me.role==='owner'||data.assigneeId===me.id
     } else {
@@ -65,7 +76,7 @@ async function save() {
     modal.value?.close()
     emit('saved')
   } catch(e:any) {
-    error.value=t(e.response?.status===409?'crm.conflict':'crm.error')
+    error.value=t(e.response?.data?.message==='TIME_BUSY'?'crm.busyTime':e.response?.status===409?'crm.conflict':'crm.error')
   } finally { busy.value=false }
 }
 defineExpose({open})
@@ -87,13 +98,15 @@ defineExpose({open})
           <label>{{t('crm.title')}}<input v-model.trim="order.title" required maxlength="150"></label>
           <label>{{t('crm.description')}}<textarea v-model.trim="order.description" rows="3" maxlength="4000"/></label>
           <div class="pair">
-            <label>{{t('crm.assignee')}}<select v-model="order.assigneeId" :disabled="me.role!=='owner'">
+            <label>{{t('crm.assignee')}}<select v-model="order.assigneeId" :disabled="!!order.bookingId || me.role!=='owner'">
               <option v-for="m in order.members" :key="m.id" :value="m.id" :disabled="!m.isActive">{{m.name}} {{m.isActive?'':t('crm.disabled')}}</option>
             </select></label>
             <label>{{t('crm.status')}}<select v-model="order.stage">
-              <option v-for="s in ['new','active','done','cancelled']" :key="s" :value="s">{{t('crm.'+s)}}</option>
+              <option v-for="s in order.bookingId?['new','active','done']:['new','active','done','cancelled']" :key="s" :value="s">{{t('crm.'+s)}}</option>
             </select></label>
           </div>
+          <PlanningFields v-if="!order.bookingId" v-model:start="start" v-model:duration="duration" />
+          <small v-else>{{date(order.startsAt!)}} – {{date(order.endsAt!)}} · {{t('crm.linked')}}</small>
         </fieldset>
         <small v-if="!editable">{{t('crm.readOnly')}}</small>
       </template>
@@ -123,7 +136,9 @@ defineExpose({open})
         <div v-if="item.changes.title">{{item.changes.title}}</div>
         <div v-if="item.changes.description">{{t('crm.edited')}}</div>
         <div v-if="item.changes.assignee">{{t('crm.assignee')}} — {{item.changes.assignee}}</div>
-        <div v-if="item.changes.stage">{{t('crm.status')}} — {{t('crm.'+item.changes.stage)}}</div>
+        <div v-if="item.changes.startsAt">{{date(item.changes.startsAt)}}<span v-if="item.changes.endsAt"> – {{date(item.changes.endsAt)}}</span></div>
+        <div v-if="item.changes.startsAt===''">{{t('crm.removedTime')}}</div>
+        <div v-if="item.changes.stage" >{{t('crm.status')}} — {{t('crm.'+item.changes.stage)}}</div>
       </article>
     </section>
   </dialog>
