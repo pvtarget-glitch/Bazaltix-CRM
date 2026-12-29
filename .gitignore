@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.claude/
+*.log
+*.tsbuildinfo
+*.db*
+*.sqlite*
+data/
+state/
+coverage/
+*.pem
+*.key
+.DS_Store
