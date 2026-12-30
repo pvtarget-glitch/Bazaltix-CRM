@@ -1,4 +1,5 @@
 {
+ "theme": {"light":"Light theme","dark":"Dark theme"},
  "passwordChange": {
   "title": "Change password",
   "hint": "Use at least 8 characters. Sign in again on all devices after changing your password.",
@@ -163,11 +164,11 @@
    "actions": "Actions"
   },
   "statuses": {
-   "pending": "⏳ Pending",
-   "confirmed": "✅ Confirmed",
-   "cancelledByClient": "❌ Cancelled by client",
-   "cancelledByMaster": "❌ You cancelled",
-   "completed": "✔ Completed"
+   "pending": "Pending",
+   "confirmed": "Confirmed",
+   "cancelledByClient": "Cancelled by client",
+   "cancelledByMaster": "You cancelled",
+   "completed": "Completed"
   }
  },
  "clients": {
@@ -311,7 +312,7 @@
   "botManagement": "Bot Management",
   "botUsername": "Bot Username",
   "clientLink": "Client Link",
-  "shareLink": "📱 Share the link with clients — they can book directly in Telegram",
+  "shareLink": "Share the link with clients — they can book directly in Telegram",
   "shareLinkShort": "Share Link",
   "previewTitle": "How clients see the bot",
   "clientPreview": "How clients see the bot",

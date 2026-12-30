@@ -76,11 +76,11 @@ async function submit(){
   </details>
 </template>
 <style scoped>
-details{margin-top:20px;padding:14px;background:#11141e;border-radius:12px;border:1px solid #35364b;font-size:14px;color-scheme:dark}
-summary{cursor:pointer;font-weight:600}span{color:#85dbc4}summary span{margin-left:8px}
+details{margin-top:20px;padding:14px;background:var(--lane);border-radius:12px;border:1px solid var(--border);font-size:14px}
+summary{cursor:pointer;font-weight:600}span{color:var(--green)}summary span{margin-left:8px}
 dl{display:grid;grid-template-columns:1fr auto;gap:8px;margin:18px 0}dd{text-align:right;font-variant-numeric:tabular-nums}
 form{display:flex;flex-wrap:wrap;gap:12px}label{flex:1 1 165px;min-width:0}
-input,select,button{background:#202437;color:inherit;border:1px solid #373b52;width:100%;min-width:0;margin-top:5px;border-radius:8px;font:inherit;padding:10px}
-button{background:#604bb3;cursor:pointer}small{display:block;color:#afb5cb;margin-top:5px}
-article{margin-top:14px;padding-top:12px;border-top:1px solid #343747}p{color:#ff9797}
+input,select,button{background:var(--surface2);color:inherit;border:1px solid var(--border);width:100%;min-width:0;margin-top:5px;border-radius:8px;font:inherit;padding:10px}
+button{background:var(--accent);color:white;cursor:pointer}small{display:block;color:var(--muted);margin-top:5px}
+article{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}p{color:var(--red)}
 </style>

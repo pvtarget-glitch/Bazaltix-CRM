@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#6451d7"/><path fill="white" fill-rule="evenodd" d="M11 8H22A7 7 0 0 1 26 20A7 7 0 0 1 22 32H11ZM16 13V18H22A2.5 2.5 0 0 0 22 13ZM16 22V27H22A2.5 2.5 0 0 0 22 22Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+<title>Bazaltix CRM</title>
+<path fill="#8B5CF6" d="M5 1h14l4 4v14l-4 4H5l-4-4V5z"/>
+<path d="M6 17v-1a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v1M15 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0" fill="none" stroke="#080a10" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

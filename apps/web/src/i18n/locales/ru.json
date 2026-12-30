@@ -1,4 +1,5 @@
 {
+ "theme": {"light":"Светлая тема","dark":"Тёмная тема"},
  "passwordChange": {
   "title": "Сменить пароль",
   "hint": "Минимум 8 символов. После смены пароля войдите заново на всех устройствах.",
@@ -163,11 +164,11 @@
    "actions": "Действия"
   },
   "statuses": {
-   "pending": "⏳ Ожидает",
-   "confirmed": "✅ Подтверждено",
-   "cancelledByClient": "❌ Клиент отменил",
-   "cancelledByMaster": "❌ Вы отменили",
-   "completed": "✔ Завершено"
+   "pending": "Ожидает",
+   "confirmed": "Подтверждено",
+   "cancelledByClient": "Клиент отменил",
+   "cancelledByMaster": "Вы отменили",
+   "completed": "Завершено"
   }
  },
  "clients": {
@@ -311,7 +312,7 @@
   "botManagement": "Управление ботом",
   "botUsername": "Username бота",
   "clientLink": "Ссылка для клиентов",
-  "shareLink": "📱 Поделитесь ссылкой с клиентами — они смогут записаться прямо в Telegram",
+  "shareLink": "Поделитесь ссылкой с клиентами — они смогут записаться прямо в Telegram",
   "shareLinkShort": "Поделиться ссылкой",
   "previewTitle": "Как выглядит бот для клиентов",
   "clientPreview": "Как выглядит бот для клиентов",

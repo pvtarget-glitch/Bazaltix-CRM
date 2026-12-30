@@ -183,15 +183,15 @@ function refresh(){
 header,.tools,.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 header,.tools{margin-bottom:20px}.tools{justify-content:flex-start}.tools input{flex:1 1 200px;max-width:400px}
 .grid{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:start}
-.panel,.list{min-width:0;border:1px solid #343747;border-radius:16px;background:var(--surface);padding:16px}
-input,button,select{background:var(--surface2);color:inherit;border:1px solid #383b50;font:inherit;border-radius:9px;padding:10px;max-width:100%;min-width:0}
-button{cursor:pointer;margin:4px 4px 4px 0}button:hover,button[aria-pressed=true]{border-color:#a98bff;background:#2c224c}
-button:disabled{opacity:.55;cursor:default}.primary{background:#634dc8}
+.panel,.list{min-width:0;border:1px solid var(--border);border-radius:16px;background:var(--surface);padding:16px}
+input,button,select{background:var(--surface2);color:inherit;border:1px solid var(--border);font:inherit;border-radius:9px;padding:10px;max-width:100%;min-width:0}
+button{cursor:pointer;margin:4px 4px 4px 0}button:hover,button[aria-pressed=true]{border-color:var(--accent2);background:var(--bz-tint)}
+button:disabled{opacity:.55;cursor:default}.primary{background:var(--accent);color:white}
 .item{width:100%;text-align:left;padding:14px}.qty{text-align:right;font-weight:600}
 label,input,select,small{display:block;width:100%;margin:7px 0}label{margin-top:14px}
-h3{margin:14px 0 6px}small,p{color:#afb6ce;font-weight:400}p{margin:12px 0}
-b,[role=status]{color:#79dfc0}.warn{color:#ffc580}[role=alert]{color:#ff9797}
-.movement{border-top:1px solid #343747;margin-top:12px;padding-top:12px}
+h3{margin:14px 0 6px}small,p{color:var(--muted);font-weight:400}p{margin:12px 0}
+b,[role=status]{color:var(--green)}.warn{color:var(--gold)}[role=alert]{color:var(--red)}
+.movement{border-top:1px solid var(--border);margin-top:12px;padding-top:12px}
 .compact,.compact .panel{padding:0;border:0;background:none}.compact .grid{display:block}
 .compact{margin-top:14px}.compact .row{margin-bottom:6px}
 @media(max-width:940px){.grid{grid-template-columns:minmax(0,1fr)}.list{max-height:34vh;overflow:auto}}

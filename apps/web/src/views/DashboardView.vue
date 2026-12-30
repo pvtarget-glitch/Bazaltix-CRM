@@ -4,7 +4,7 @@
 			<h1>{{ t('dashboard.title') }}</h1>
 			<div class="topbar-actions">
 				<button class="btn-ghost" @click="showTemplateModal = true">
-					📋 {{ t('schedule.title') }}
+					<Icon name="bookings" /> {{ t('schedule.title') }}
 				</button>
 				<button class="btn-primary" @click="showAddSlotModal = true">
 					+ {{ t('dashboard.addSlot') }}
@@ -140,7 +140,7 @@
 			<!-- Pending bookings -->
 			<div class="card" v-if="bookingsStore.pending.length">
 				<div class="card-header">
-					<h2>⏳ {{ t('dashboard.pendingConfirmation') }}</h2>
+					<h2><Icon name="dashboard" /> {{ t('dashboard.pendingConfirmation') }}</h2>
 				</div>
 				<div class="bookings-list">
 					<div
@@ -172,10 +172,10 @@
 						</div>
 						<div class="booking-actions">
 							<button class="btn-confirm" @click="confirmBooking(b.id)">
-								✓ {{ t('dashboard.confirmBooking') }}
+								<Icon name="success" /> {{ t('dashboard.confirmBooking') }}
 							</button>
-							<button class="btn-cancel-sm" @click="cancelBooking(b.id)">
-								✗
+							<button class="btn-cancel-sm" :aria-label="t('dashboard.cancelBooking')" @click="cancelBooking(b.id)">
+								<Icon name="error" />
 							</button>
 						</div>
 					</div>
@@ -287,8 +287,8 @@
 						>
 							{{
 								applyingTemplate
-									? '⏳ ' + t('dashboard.applying')
-									: '💾 ' + t('dashboard.apply')
+									? t('dashboard.applying')
+									: t('dashboard.apply')
 							}}
 						</button>
 					</div>
@@ -299,6 +299,7 @@
 </template>
 
 <script setup lang="ts">
+import Icon from '@/components/ui/Icon.vue'
 import { scheduleApi } from '@/api'
 import { getDateLocale } from '@/i18n/dateLocale'
 import { useBookingsStore } from '@/stores/bookings'
@@ -488,15 +489,15 @@ onMounted(() => {
 <style scoped>
 .page {
 	min-height: 100vh;
-	font-family: 'DM Sans', sans-serif;
+	font-family: system-ui, sans-serif;
 }
 .topbar {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	padding: 20px 32px;
-	border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-	background: rgba(20, 23, 31, 0.8);
+	border-bottom: 1px solid rgba(var(--overlay),0.07);
+	background: var(--surface);
 	position: sticky;
 	top: 0;
 	z-index: 10;
@@ -524,14 +525,14 @@ onMounted(() => {
 	gap: 16px;
 }
 .stat-card {
-	background: #14171f;
-	border: 1px solid rgba(255, 255, 255, 0.07);
+	background: var(--surface);
+	border: 1px solid rgba(var(--overlay),0.07);
 	border-radius: 14px;
 	padding: 18px;
 }
 .stat-label {
 	font-size: 11px;
-	color: #7a7f94;
+	color: var(--muted);
 	text-transform: uppercase;
 	letter-spacing: 0.8px;
 }
@@ -539,19 +540,19 @@ onMounted(() => {
 	font-size: 32px;
 	font-weight: 700;
 	margin-top: 6px;
-	font-family: 'Playfair Display', serif;
+	font-family: inherit;
 }
 .stat-value.accent {
-	color: #a78bfa;
+	color: var(--accent2);
 }
 .stat-value.green {
-	color: #34d399;
+	color: var(--green);
 }
 .stat-value.gold {
-	color: #f5c04a;
+	color: var(--gold);
 }
 .stat-value.red {
-	color: #f87171;
+	color: var(--red);
 }
 
 /* Layout */
@@ -561,8 +562,8 @@ onMounted(() => {
 	gap: 20px;
 }
 .card {
-	background: #14171f;
-	border: 1px solid rgba(255, 255, 255, 0.07);
+	background: var(--surface);
+	border: 1px solid rgba(var(--overlay),0.07);
 	border-radius: 16px;
 	padding: 24px;
 }
@@ -578,7 +579,7 @@ onMounted(() => {
 }
 .date-label {
 	font-size: 13px;
-	color: #7a7f94;
+	color: var(--muted);
 }
 
 /* Calendar */
@@ -590,9 +591,9 @@ onMounted(() => {
 	width: 30px;
 	height: 30px;
 	border-radius: 8px;
-	background: #1a1e28;
-	border: 1px solid rgba(255, 255, 255, 0.07);
-	color: #c2c5d6;
+	background: var(--surface2);
+	border: 1px solid rgba(var(--overlay),0.07);
+	color: var(--light);
 	cursor: pointer;
 	font-size: 16px;
 	display: flex;
@@ -601,14 +602,14 @@ onMounted(() => {
 	transition: all 0.15s;
 }
 .nav-btn:hover {
-	background: #21263a;
-	color: white;
+	background: var(--surface2);
+	color: var(--text);
 }
 .today-btn {
 	width: auto;
 	padding: 0 10px;
 	font-size: 11px;
-	font-family: 'DM Sans', sans-serif;
+	font-family: system-ui, sans-serif;
 }
 
 .cal-grid {
@@ -619,7 +620,7 @@ onMounted(() => {
 .day-name {
 	text-align: center;
 	font-size: 11px;
-	color: #7a7f94;
+	color: var(--muted);
 	padding: 4px 0 8px;
 	text-transform: uppercase;
 }
@@ -633,17 +634,17 @@ onMounted(() => {
 	justify-content: center;
 	border-radius: 9px;
 	font-size: 13px;
-	color: #c2c5d6;
+	color: var(--light);
 	cursor: pointer;
 	transition: all 0.15s;
 	border: 1px solid transparent;
 }
 .day-cell:hover:not(.other-month) {
-	background: #1a1e28;
-	color: white;
+	background: var(--surface2);
+	color: var(--text);
 }
 .day-cell.other-month {
-	color: #2a2e3d;
+	color: var(--muted);
 	pointer-events: none;
 }
 .day-cell.today {
@@ -651,29 +652,29 @@ onMounted(() => {
 	font-weight: 600;
 }
 .day-cell.selected {
-	background: #7c6aff !important;
+	background: var(--accent) !important;
 	color: white !important;
-	border-color: #7c6aff;
+	border-color: var(--accent);
 	font-weight: 600;
 	box-shadow: 0 4px 14px rgba(124, 106, 255, 0.4);
 }
 .day-cell.has-free {
 	background: rgba(52, 211, 153, 0.12);
-	color: #34d399;
+	color: var(--green);
 }
 .day-cell.has-free:hover {
 	background: rgba(52, 211, 153, 0.22);
 }
 .day-cell.has-partial {
 	background: rgba(245, 192, 74, 0.12);
-	color: #f5c04a;
+	color: var(--gold);
 }
 .day-cell.has-partial:hover {
 	background: rgba(245, 192, 74, 0.22);
 }
 .day-cell.has-full {
 	background: rgba(248, 113, 113, 0.12);
-	color: #f87171;
+	color: var(--red);
 }
 .day-cell.has-full:hover {
 	background: rgba(248, 113, 113, 0.22);
@@ -684,14 +685,14 @@ onMounted(() => {
 	gap: 16px;
 	margin-top: 14px;
 	padding-top: 14px;
-	border-top: 1px solid rgba(255, 255, 255, 0.07);
+	border-top: 1px solid rgba(var(--overlay),0.07);
 }
 .legend-item {
 	display: flex;
 	align-items: center;
 	gap: 5px;
 	font-size: 11px;
-	color: #7a7f94;
+	color: var(--muted);
 }
 .legend-color {
 	width: 14px;
@@ -729,7 +730,7 @@ onMounted(() => {
 	gap: 10px;
 	padding: 9px 12px;
 	border-radius: 10px;
-	border: 1px solid rgba(255, 255, 255, 0.07);
+	border: 1px solid rgba(var(--overlay),0.07);
 	font-size: 13px;
 }
 .slot-item.free {
@@ -741,7 +742,7 @@ onMounted(() => {
 	border-color: rgba(245, 192, 74, 0.2);
 }
 .slot-item.blocked {
-	background: rgba(255, 255, 255, 0.02);
+	background: rgba(var(--overlay),0.02);
 }
 .slot-time {
 	font-weight: 600;
@@ -756,7 +757,7 @@ onMounted(() => {
 }
 .slot-service {
 	font-size: 11px;
-	color: #7a7f94;
+	color: var(--muted);
 }
 .slot-del {
 	width: 22px;
@@ -764,7 +765,7 @@ onMounted(() => {
 	border-radius: 6px;
 	background: transparent;
 	border: 1px solid rgba(248, 113, 113, 0.2);
-	color: #f87171;
+	color: var(--red);
 	cursor: pointer;
 	font-size: 14px;
 	display: flex;
@@ -777,7 +778,7 @@ onMounted(() => {
 }
 .loading,
 .empty {
-	color: #7a7f94;
+	color: var(--muted);
 	font-size: 13px;
 	text-align: center;
 	padding: 20px 0;
@@ -789,11 +790,11 @@ onMounted(() => {
 	border-radius: 10px;
 	border: 1px dashed rgba(124, 106, 255, 0.3);
 	background: transparent;
-	color: #a78bfa;
+	color: var(--accent2);
 	font-size: 13px;
 	cursor: pointer;
 	transition: all 0.2s;
-	font-family: 'DM Sans', sans-serif;
+	font-family: system-ui, sans-serif;
 }
 .btn-add-slot:hover {
 	background: rgba(124, 106, 255, 0.08);
@@ -814,7 +815,7 @@ onMounted(() => {
 	transition: background 0.15s;
 }
 .booking-row:hover {
-	background: rgba(255, 255, 255, 0.02);
+	background: rgba(var(--overlay),0.02);
 }
 .booking-client {
 	display: flex;
@@ -838,12 +839,12 @@ onMounted(() => {
 }
 .client-handle {
 	font-size: 11px;
-	color: #7a7f94;
+	color: var(--muted);
 }
 .booking-details {
 	flex: 1;
 	font-size: 13px;
-	color: #c2c5d6;
+	color: var(--light);
 }
 .booking-actions {
 	display: flex;
@@ -853,13 +854,13 @@ onMounted(() => {
 	padding: 6px 14px;
 	border-radius: 8px;
 	background: rgba(52, 211, 153, 0.1);
-	color: #34d399;
+	color: var(--green);
 	border: 1px solid rgba(52, 211, 153, 0.2);
 	cursor: pointer;
 	font-size: 12px;
 	font-weight: 500;
 	transition: all 0.15s;
-	font-family: 'DM Sans', sans-serif;
+	font-family: system-ui, sans-serif;
 }
 .btn-confirm:hover {
 	background: rgba(52, 211, 153, 0.2);
@@ -868,12 +869,12 @@ onMounted(() => {
 	padding: 6px 10px;
 	border-radius: 8px;
 	background: transparent;
-	color: #f87171;
+	color: var(--red);
 	border: 1px solid rgba(248, 113, 113, 0.2);
 	cursor: pointer;
 	font-size: 12px;
 	transition: all 0.15s;
-	font-family: 'DM Sans', sans-serif;
+	font-family: system-ui, sans-serif;
 }
 .btn-cancel-sm:hover {
 	background: rgba(248, 113, 113, 0.1);
@@ -884,28 +885,28 @@ onMounted(() => {
 	padding: 8px 16px;
 	border-radius: 10px;
 	background: transparent;
-	border: 1px solid rgba(255, 255, 255, 0.1);
-	color: #c2c5d6;
+	border: 1px solid rgba(var(--overlay),0.1);
+	color: var(--light);
 	font-size: 13px;
 	cursor: pointer;
 	transition: all 0.15s;
-	font-family: 'DM Sans', sans-serif;
+	font-family: system-ui, sans-serif;
 }
 .btn-ghost:hover {
-	background: #1a1e28;
-	color: white;
+	background: var(--surface2);
+	color: var(--text);
 }
 .btn-primary {
 	padding: 8px 18px;
 	border-radius: 10px;
-	background: linear-gradient(135deg, #7c6aff, #6d5ce7);
+	background:var(--accent);
 	color: white;
 	font-size: 13px;
 	font-weight: 500;
 	border: none;
 	cursor: pointer;
 	transition: all 0.2s;
-	font-family: 'DM Sans', sans-serif;
+	font-family: system-ui, sans-serif;
 }
 .btn-primary:hover {
 	transform: translateY(-1px);
@@ -929,8 +930,8 @@ onMounted(() => {
 	z-index: 100;
 }
 .modal {
-	background: #14171f;
-	border: 1px solid rgba(255, 255, 255, 0.1);
+	background: var(--surface);
+	border: 1px solid rgba(var(--overlay),0.1);
 	border-radius: 20px;
 	padding: 32px;
 	width: 440px;
@@ -947,7 +948,7 @@ onMounted(() => {
 }
 .modal-hint {
 	font-size: 13px;
-	color: #7a7f94;
+	color: var(--muted);
 	margin-bottom: 20px;
 }
 .modal-footer {
@@ -962,25 +963,25 @@ onMounted(() => {
 .form-label {
 	display: block;
 	font-size: 11px;
-	color: #7a7f94;
+	color: var(--muted);
 	margin-bottom: 7px;
 	text-transform: uppercase;
 	letter-spacing: 0.6px;
 }
 .form-input {
 	width: 100%;
-	background: #1a1e28;
-	border: 1px solid rgba(255, 255, 255, 0.07);
+	background: var(--surface2);
+	border: 1px solid rgba(var(--overlay),0.07);
 	border-radius: 10px;
 	padding: 10px 13px;
 	font-size: 13px;
-	color: #f0f0f5;
-	font-family: 'DM Sans', sans-serif;
+	color: var(--text);
+	font-family: system-ui, sans-serif;
 	outline: none;
 	transition: border-color 0.2s;
 }
 .form-input:focus {
-	border-color: #7c6aff;
+	border-color: var(--accent);
 }
 .form-input:disabled {
 	opacity: 0.4;
@@ -992,7 +993,7 @@ onMounted(() => {
 	align-items: center;
 	gap: 10px;
 	padding: 10px 0;
-	border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+	border-bottom: 1px solid rgba(var(--overlay),0.05);
 	font-size: 13px;
 }
 .template-day {
@@ -1003,7 +1004,7 @@ onMounted(() => {
 	cursor: pointer;
 }
 .template-day input {
-	accent-color: #7c6aff;
+	accent-color: var(--accent);
 }
 .time-input {
 	flex: 1;
@@ -1014,7 +1015,7 @@ onMounted(() => {
 	padding: 7px 10px !important;
 }
 .separator {
-	color: #7a7f94;
+	color: var(--muted);
 }
 
 /* Tablet Responsive */

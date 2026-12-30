@@ -2,19 +2,21 @@
 
 Самостоятельная CRM для небольшой команды в сфере услуг. Владелец ведёт заказы и назначает исполнителей, сотрудники работают с общей клиентской базой и личным расписанием. Для ручного приёма заказов Telegram не нужен.
 
-**1.0.0 · стабильная версия для локальной работы** · [English](#english) · [MIT](LICENSE)
+**main · 1.1.0-alpha.1** · [Стабильная версия 1.0.0](https://github.com/pvtarget-glitch/Bazaltix-CRM/releases/tag/v1.0.0) · [English](#english) · [MIT](LICENSE)
 
-![Доска заказов мастерской](docs/screenshots/orders.png)
-
-| Календарь команды | Отчёты владельца |
+| Светлая тема | Тёмная тема |
 | --- | --- |
-| [![Календарь](docs/screenshots/calendar.png)](docs/screenshots/calendar.png) | [![Отчёты](docs/screenshots/reports.png)](docs/screenshots/reports.png) |
+| [![Светлая доска заказов](docs/screenshots/orders-light.png)](docs/screenshots/orders-light.png) | [![Тёмная доска заказов](docs/screenshots/orders-dark.png)](docs/screenshots/orders-dark.png) |
+
+В ветке main тестируется оформление [Bazaltix Foundation 0.1.0](https://github.com/pvtarget-glitch/Bazaltix-Foundation/tree/4136c1c8cfed8be8370260ac3d87fd96bd2278a1). Компоненты, значки и стили поставляются вместе с CRM. Отдельно устанавливать Foundation не нужно. Схема базы не менялась с 1.0.0.
+
+На странице входа и в мастере настройки переключатель расположен над логотипом. После входа откройте боковое меню и нажмите **Светлая тема** или **Тёмная тема** над кнопкой выхода. На телефоне сначала откройте меню в правом верхнем углу. Выбор сохраняется в этом браузере для всех пользователей данного адреса. По умолчанию используется тёмная тема.
 
 На скриншотах вымышленные данные. [Что вошло в 1.0.0](RELEASE.md) · [Резервные копии](#резервные-копии-и-восстановление) · [Обновление](#обновление)
 
 ## Быстрый запуск
 
-Нужны Git и Docker с Compose v2. Выполните в терминале
+Нужны Git и Docker с Compose v2. Команды ниже устанавливают тестовую версию из main. Для стабильной сборки используйте `git clone --branch v1.0.0 https://github.com/pvtarget-glitch/Bazaltix-CRM.git` вместо первой команды.
 
 ```bash
 git clone https://github.com/pvtarget-glitch/Bazaltix-CRM.git
@@ -160,7 +162,7 @@ python3 scripts/backup.py restore "$dump"
 
 ## Обновление
 
-Для версии 0.9.1 схема PostgreSQL не меняется. При запущенной CRM выполните в каталоге проекта
+Эти команды обновляют локальную ветку main до предварительной версии. Для версий 0.9.1 и 1.0.0 схема PostgreSQL не меняется. При запущенной CRM выполните в каталоге проекта
 
 ```bash
 dump=$(python3 scripts/backup.py backup) &&
@@ -170,7 +172,7 @@ docker compose up -d --build &&
 docker compose ps
 ```
 
-После запуска откройте [CRM](http://127.0.0.1:8080/). Зелёная метка **v1.0.0** подтверждает, что интерфейс и API совпадают по версии. Подробнее о старых установках ниже.
+После запуска откройте [CRM](http://127.0.0.1:8080/). Зелёная метка **v1.1.0-alpha.1** подтверждает, что интерфейс и API совпадают по версии. Подробнее о старых установках ниже.
 
 ### Переход с версий 0.1–0.9.0
 
@@ -230,6 +232,8 @@ npm run dev
 В режиме разработки откройте [localhost:5173](http://localhost:5173). API работает на порту 3000. Интеграционные тесты проверяют права сотрудников, границы организаций, изменение заказа, конкурентное бронирование, повторную запись после отмены и отзыв доступа.
 
 ## English
+
+The main branch contains the **1.1.0-alpha.1** interface preview. [Stable 1.0.0](https://github.com/pvtarget-glitch/Bazaltix-CRM/releases/tag/v1.0.0) remains available separately. Switch themes on the sign-in page or above Sign out in the sidebar. The choice is saved locally in the browser. No Foundation server or extra installation is needed.
 
 Bazaltix CRM is a self-hosted service desk for small teams, built from BookMe. Run `docker compose up -d --build`, open [the setup wizard](http://127.0.0.1:8080/) and create your organization. Add staff under Team, then assign work from the Orders board. Registration closes after the first company by default. Set ALLOW_REGISTRATION=true to allow more companies. To switch the interface language, open Настройки and select English.
 

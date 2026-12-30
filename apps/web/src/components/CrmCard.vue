@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '@/components/ui/Icon.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import StockPanel from './StockPanel.vue'
@@ -96,7 +97,7 @@ defineExpose({open})
         <small>{{date(order.createdAt)}}</small>
         <small v-if="order.cmsRequestId">Bazaltix CMS · {{order.cmsRequestId}}</small>
         <button type="button" class="link" @click="open('client',order.client.id)">
-          {{order.client.firstName}} {{order.client.lastName}} {{order.client.phone}} ↗
+          {{order.client.firstName}} {{order.client.lastName}} {{order.client.phone}} <Icon name="open" />
         </button>
         <fieldset :disabled="busy || !editable">
           <label>{{t('crm.title')}}<input v-model.trim="order.title" required maxlength="150"></label>
@@ -133,7 +134,7 @@ defineExpose({open})
     <section v-if="client">
       <h3>{{t('crm.orders')}} · {{client.orders.length}}</h3>
       <button class="link" v-for="o in client.orders" :key="o.id" @click="open('order',o.id)">
-        {{o.title}} ↗ <small>{{t('crm.'+o.stage)}} · {{date(o.createdAt)}}</small>
+        {{o.title}} <Icon name="open" /> <small>{{t('crm.'+o.stage)}} · {{date(o.createdAt)}}</small>
       </button>
     </section>
     <section v-if="order">
@@ -154,19 +155,19 @@ defineExpose({open})
 </template>
 
 <style scoped>
-.materials{margin-top:16px;padding:14px;background:#11141e;border:1px solid #35364b;border-radius:12px;font-size:14px}.materials summary{cursor:pointer;font-weight:600}
-dialog{margin:auto;padding:24px;width:min(94vw,540px);max-height:90dvh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid #383849;border-radius:18px;overflow-wrap:anywhere}
+.materials{margin-top:16px;padding:14px;background:var(--lane);border:1px solid var(--border);border-radius:12px;font-size:14px}.materials summary{cursor:pointer;font-weight:600}
+dialog{margin:auto;padding:24px;width:min(94vw,540px);max-height:90dvh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:18px;overflow-wrap:anywhere}
 dialog::backdrop{background:#060611bf}
 header,.pair{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 fieldset{border:0;padding:0;min-width:0}
 label{display:block;flex:1 1 155px;min-width:0;margin-top:14px;font-size:14px}
-input,select,textarea,button{display:block;color:inherit;font:inherit;width:100%;border:1px solid #383849;background:var(--surface2);border-radius:9px;padding:10px;margin-top:6px;resize:vertical}
+input,select,textarea,button{display:block;color:inherit;font:inherit;width:100%;border:1px solid var(--border);background:var(--surface2);border-radius:9px;padding:10px;margin-top:6px;resize:vertical}
 button{cursor:pointer}header button{width:38px;margin:0;font-size:21px;padding:4px}
-button:hover{border-color:#ad9aff}
-.link{text-align:left;color:#c4b5fd;margin-top:14px;overflow-wrap:anywhere}
-.save{background:#654ec9;margin-top:18px;font-weight:600}
-section{margin-top:22px;border-top:1px solid #383849;padding-top:16px}
-article{border-left:2px solid #8874db;padding-left:12px;margin-top:16px;font-size:14px;line-height:1.55}
-small{display:block;color:#a6aec5;margin:6px 0}
-p{color:#ff9797;margin-top:12px}
+button:hover{border-color:var(--accent2)}
+.link{text-align:left;color:var(--accent2);margin-top:14px;overflow-wrap:anywhere}
+.save{background:var(--accent);color:white;margin-top:18px;font-weight:600}
+section{margin-top:22px;border-top:1px solid var(--border);padding-top:16px}
+article{border-left:2px solid var(--accent2);padding-left:12px;margin-top:16px;font-size:14px;line-height:1.55}
+small{display:block;color:var(--muted);margin:6px 0}
+p{color:var(--red);margin-top:12px}
 </style>

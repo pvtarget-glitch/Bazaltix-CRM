@@ -73,17 +73,17 @@ onMounted(load)
   </div>
 </template>
 <style scoped>
-.finance{padding:clamp(14px,3vw,36px);max-width:1480px;margin:auto;color-scheme:dark;overflow-wrap:anywhere}
+.finance{padding:clamp(14px,3vw,36px);max-width:1480px;margin:auto;overflow-wrap:anywhere}
 header,form,section button{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
 header,section button{justify-content:space-between}header{margin-bottom:26px}
-input,button{display:block;color:inherit;padding:10px 13px;font:inherit;border:1px solid #373b52;border-radius:8px;background:#1a1e2a;cursor:pointer}
-form button{background:#604bb3}label,small,p{font-size:13px;color:#b1b8cf}input,small{display:block;margin-top:5px}
+input,button{display:block;color:inherit;padding:10px 13px;font:inherit;border:1px solid var(--border);border-radius:8px;background:var(--surface2);cursor:pointer}
+form button{background:var(--accent);color:white}label,small,p{font-size:13px;color:var(--muted)}input,small{display:block;margin-top:5px}
 .metrics,.columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .metrics div,section{background:var(--surface);padding:20px;border-radius:16px;border:1px solid var(--border)}
 strong{display:block;font-size:clamp(20px,2vw,28px);margin-top:8px;letter-spacing:-.03em}
 .columns{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
 p{margin:14px 0 22px}h2{font-size:18px;margin-bottom:12px}
 section button{margin-top:10px;align-items:center;text-align:left;width:100%;font-size:14px}
-button:hover{border-color:#ad9aff}a{color:#c4b5fd}b,.metrics div:last-child strong{color:#81d9be}.finance .red{color:#ff9797}
+button:hover{border-color:var(--accent2)}a{color:var(--accent2)}b,.metrics div:last-child strong{color:var(--green)}.finance .red{color:var(--red)}
 @media(max-width:950px){.metrics,.columns{grid-template-columns:minmax(0,1fr)}.metrics div{padding:14px}}
 </style>

@@ -5,8 +5,7 @@
 		</div>
 
 		<div class="content">
-			<div class="card">
-				<h2>{{ t('settings.profile') }}</h2>
+			<BzCard class="card" :title="t('settings.profile')">
 
 				<div class="form-group">
 					<label>{{ t('settings.form.name') }}</label>
@@ -47,7 +46,7 @@
 				<button class="btn-save" @click="saveSettings">
 					{{ t('common.save') }}
 				</button>
-			</div>
+			</BzCard>
 			<form class="card password" @submit.prevent="changePassword">
 				<h2>{{ t('passwordChange.title') }}</h2>
 				<p>{{ t('passwordChange.hint') }}</p>
@@ -71,6 +70,7 @@
 </template>
 
 <script setup lang="ts">
+import BzCard from '@/foundation/BzCard.vue'
 import { mastersApi } from '@/api'
 import { useLocale } from '@/composables/useLocale'
 import { useAuthStore } from '@/stores/auth'
@@ -154,19 +154,19 @@ async function saveSettings() {
 
 <style scoped>
 .password { margin-top: 20px; }
-.password p { margin-bottom: 18px; color: #b6b9ce; font-size: 14px; }
-.password [role=alert] { color: #ff9595; }
+.password p { margin-bottom: 18px; color: var(--muted); font-size: 14px; }
+.password [role=alert] { color: var(--red); }
 .page {
 	min-height: 100vh;
-	font-family: 'DM Sans', sans-serif;
+	font-family: system-ui, sans-serif;
 }
 .topbar {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	padding: 20px 32px;
-	border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-	background: rgba(20, 23, 31, 0.8);
+	border-bottom: 1px solid rgba(var(--overlay),0.07);
+	background: var(--surface);
 	position: sticky;
 	top: 0;
 	z-index: 10;
@@ -181,16 +181,16 @@ async function saveSettings() {
 	max-width: 600px;
 }
 .card {
-	background: #14171f;
-	border: 1px solid rgba(255, 255, 255, 0.07);
+	background: var(--surface);
+	border: 1px solid rgba(var(--overlay),0.07);
 	border-radius: 16px;
 	padding: 24px;
 }
-.card h2 {
+.card :deep(h2) {
 	font-size: 16px;
 	font-weight: 600;
 	margin-bottom: 20px;
-	color: #f0f0f5;
+	color: var(--text);
 }
 .form-group {
 	margin-bottom: 20px;
@@ -198,7 +198,7 @@ async function saveSettings() {
 .form-group label {
 	display: block;
 	font-size: 12px;
-	color: #7a7f94;
+	color: var(--muted);
 	margin-bottom: 8px;
 	font-weight: 500;
 	text-transform: uppercase;
@@ -209,18 +209,18 @@ async function saveSettings() {
 	width: 100%;
 	padding: 10px 14px;
 	border-radius: 8px;
-	background: rgba(255, 255, 255, 0.03);
-	border: 1px solid rgba(255, 255, 255, 0.07);
-	color: #f0f0f5;
+	background: rgba(var(--overlay),0.03);
+	border: 1px solid rgba(var(--overlay),0.07);
+	color: var(--text);
 	font-size: 14px;
-	font-family: 'DM Sans', sans-serif;
+	font-family: system-ui, sans-serif;
 	transition: all 0.15s;
 }
 .form-group input:focus,
 .form-group textarea:focus {
 	outline: none;
 	border-color: rgba(124, 106, 255, 0.3);
-	background: rgba(255, 255, 255, 0.05);
+	background: rgba(var(--overlay),0.05);
 }
 .form-group input:disabled {
 	opacity: 0.5;
@@ -241,21 +241,21 @@ async function saveSettings() {
 	gap: 8px;
 	padding: 12px 16px;
 	border-radius: 10px;
-	background: rgba(255, 255, 255, 0.03);
-	border: 1px solid rgba(255, 255, 255, 0.07);
-	color: #c2c5d6;
+	background: rgba(var(--overlay),0.03);
+	border: 1px solid rgba(var(--overlay),0.07);
+	color: var(--light);
 	cursor: pointer;
 	transition: all 0.15s;
-	font-family: 'DM Sans', sans-serif;
+	font-family: system-ui, sans-serif;
 }
 .lang-btn:hover {
-	background: rgba(255, 255, 255, 0.05);
-	border-color: rgba(255, 255, 255, 0.12);
+	background: rgba(var(--overlay),0.05);
+	border-color: rgba(var(--overlay),0.12);
 }
 .lang-btn.active {
 	background: rgba(124, 106, 255, 0.15);
 	border-color: rgba(124, 106, 255, 0.3);
-	color: #a78bfa;
+	color: var(--accent2);
 }
 .lang-flag {
 	font-size: 20px;
@@ -268,18 +268,18 @@ async function saveSettings() {
 	width: 100%;
 	padding: 12px;
 	border-radius: 10px;
-	background: #7c6aff;
+	background:var(--accent);
 	border: none;
 	color: white;
 	font-size: 14px;
 	font-weight: 500;
 	cursor: pointer;
 	transition: all 0.15s;
-	font-family: 'DM Sans', sans-serif;
+	font-family: system-ui, sans-serif;
 	margin-top: 8px;
 }
 .btn-save:hover {
-	background: #8b7aff;
+	background:var(--accent);color:white;
 	transform: translateY(-1px);
 	box-shadow: 0 4px 12px rgba(124, 106, 255, 0.3);
 }
@@ -314,7 +314,7 @@ async function saveSettings() {
 		padding: 20px;
 	}
 
-	.card h2 {
+	.card :deep(h2) {
 		font-size: 15px;
 		margin-bottom: 18px;
 	}
@@ -376,7 +376,7 @@ async function saveSettings() {
 		border-radius: 12px;
 	}
 
-	.card h2 {
+	.card :deep(h2) {
 		font-size: 14px;
 		margin-bottom: 16px;
 	}

@@ -5,7 +5,7 @@
       <div class="topbar-actions">
         <button class="btn-ghost" @click="load">↺ {{ t('schedule.actions.reset') }}</button>
         <button class="btn-primary" @click="save" :disabled="saving">
-          {{ saving ? '⏳ ' + t('schedule.saving') : '💾 ' + t('schedule.actions.save') }}
+          {{ saving ? t('schedule.saving') : t('schedule.actions.save') }}
         </button>
       </div>
     </div>
@@ -61,7 +61,7 @@
       </div>
 
       <div v-if="result" class="result-banner">
-        ✅ {{ t('schedule.success') }} — {{ t('schedule.created', { count: result.created }) }}
+        <Icon name="success" /> {{ t('schedule.success') }} — {{ t('schedule.created', { count: result.created }) }}
       </div>
 
     </div>
@@ -69,6 +69,7 @@
 </template>
 
 <script setup lang="ts">
+import Icon from '@/components/ui/Icon.vue'
 import { ref, onMounted } from 'vue'
 import { scheduleApi, mastersApi } from '@/api'
 import { useI18n } from 'vue-i18n'
@@ -144,33 +145,33 @@ onMounted(load)
 </script>
 
 <style scoped>
-.page { min-height: 100vh; font-family: 'DM Sans', sans-serif; }
-.topbar { display: flex; align-items: center; justify-content: space-between; padding: 20px 32px; border-bottom: 1px solid rgba(255,255,255,0.07); background: rgba(20,23,31,0.8); position: sticky; top: 0; z-index: 10; backdrop-filter: blur(10px); }
+.page { min-height: 100vh; font-family: system-ui, sans-serif; }
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 20px 32px; border-bottom: 1px solid rgba(var(--overlay),0.07); background: var(--surface); position: sticky; top: 0; z-index: 10; backdrop-filter: blur(10px); }
 .topbar h1 { font-size: 22px; font-weight: 600; }
 .topbar-actions { display: flex; gap: 10px; }
 .content { padding: 28px 32px; display: flex; flex-direction: column; gap: 20px; max-width: 800px; }
-.card { background: #14171f; border: 1px solid rgba(255,255,255,0.07); border-radius: 16px; padding: 24px; }
+.card { background: var(--surface); border: 1px solid rgba(var(--overlay),0.07); border-radius: 16px; padding: 24px; }
 .card h2 { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
-.hint { font-size: 13px; color: #7a7f94; margin-bottom: 20px; }
+.hint { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
 .template-list { display: flex; flex-direction: column; gap: 2px; }
-.template-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.template-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(var(--overlay),0.05); }
 .template-row:last-child { border-bottom: none; }
 .day-toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; min-width: 140px; }
-.day-toggle input { accent-color: #7c6aff; width: 16px; height: 16px; }
+.day-toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
 .day-name { font-size: 13px; font-weight: 500; }
 .time-group { display: flex; flex-direction: column; gap: 4px; }
-.small-label { font-size: 10px; color: #7a7f94; text-transform: uppercase; letter-spacing: 0.6px; }
-.form-input { background: #1a1e28; border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 7px 10px; font-size: 12px; color: #f0f0f5; font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.2s; }
-.form-input:focus { border-color: #7c6aff; }
-.slots-preview { font-size: 11px; color: #7a7f94; margin-left: 4px; min-width: 60px; }
-.day-off { font-size: 12px; color: #7a7f94; font-style: italic; }
+.small-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+.form-input { background: var(--surface2); border: 1px solid rgba(var(--overlay),0.07); border-radius: 8px; padding: 7px 10px; font-size: 12px; color: var(--text); font-family: system-ui, sans-serif; outline: none; transition: border-color 0.2s; }
+.form-input:focus { border-color: var(--accent); }
+.slots-preview { font-size: 11px; color: var(--muted); margin-left: 4px; min-width: 60px; }
+.day-off { font-size: 12px; color: var(--muted); font-style: italic; }
 .horizon-row { display: flex; align-items: center; gap: 16px; }
-.slider { flex: 1; accent-color: #7c6aff; }
-.horizon-val { font-size: 15px; font-weight: 600; color: #a78bfa; min-width: 70px; }
-.result-banner { padding: 14px 18px; background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.2); border-radius: 12px; color: #34d399; font-size: 14px; }
-.btn-ghost { padding: 8px 16px; border-radius: 10px; background: transparent; border: 1px solid rgba(255,255,255,0.1); color: #c2c5d6; font-size: 13px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
-.btn-ghost:hover { background: #1a1e28; }
-.btn-primary { padding: 8px 18px; border-radius: 10px; background: linear-gradient(135deg, #7c6aff, #6d5ce7); color: white; font-size: 13px; font-weight: 500; border: none; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+.slider { flex: 1; accent-color: var(--accent); }
+.horizon-val { font-size: 15px; font-weight: 600; color: var(--accent2); min-width: 70px; }
+.result-banner { padding: 14px 18px; background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.2); border-radius: 12px; color: var(--green); font-size: 14px; }
+.btn-ghost { padding: 8px 16px; border-radius: 10px; background: transparent; border: 1px solid rgba(var(--overlay),0.1); color: var(--light); font-size: 13px; cursor: pointer; font-family: system-ui, sans-serif; transition: all 0.15s; }
+.btn-ghost:hover { background: var(--surface2); }
+.btn-primary { padding: 8px 18px; border-radius: 10px; background:var(--accent); color: white; font-size: 13px; font-weight: 500; border: none; cursor: pointer; transition: all 0.2s; font-family: system-ui, sans-serif; }
 .btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(124,106,255,0.4); }
 .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 

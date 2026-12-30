@@ -9,7 +9,7 @@
           :class="`toast--${toast.type}`"
           @click="remove(toast.id)"
         >
-          <span class="toast-icon">{{ icons[toast.type] }}</span>
+          <span class="toast-icon"><Icon :name="toast.type" /></span>
           <span class="toast-message">{{ toast.message }}</span>
         </div>
       </TransitionGroup>
@@ -18,16 +18,12 @@
 </template>
 
 <script setup lang="ts">
+import Icon from '@/components/ui/Icon.vue'
 import { useToast } from '@/composables/useToast'
 
 const { toasts, remove } = useToast()
 
-const icons = {
-  success: '✅',
-  error: '❌',
-  info: 'ℹ️',
-  warning: '⚠️',
-}
+
 </script>
 
 <style scoped>
@@ -61,22 +57,22 @@ const icons = {
 .toast--success {
   background: rgba(52,211,153,0.15);
   border-color: rgba(52,211,153,0.3);
-  color: #34d399;
+  color: var(--green);
 }
 .toast--error {
   background: rgba(248,113,113,0.15);
   border-color: rgba(248,113,113,0.3);
-  color: #f87171;
+  color: var(--red);
 }
 .toast--info {
   background: rgba(124,106,255,0.15);
   border-color: rgba(124,106,255,0.3);
-  color: #a78bfa;
+  color: var(--accent2);
 }
 .toast--warning {
   background: rgba(245,192,74,0.15);
   border-color: rgba(245,192,74,0.3);
-  color: #f5c04a;
+  color: var(--gold);
 }
 
 /* Animations */

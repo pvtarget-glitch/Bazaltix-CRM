@@ -62,12 +62,12 @@
                     v-if="b.status === 'pending'"
                     class="btn-confirm"
                     @click="confirmBooking(b.id)"
-                  >✓</button>
+                  :aria-label="t('dashboard.confirmBooking')"><Icon name="success" /></button>
                   <button
                     v-if="['pending','confirmed'].includes(b.status)"
                     class="btn-cancel"
                     @click="cancelBooking(b.id)"
-                  >✗</button>
+                  :aria-label="t('dashboard.cancelBooking')"><Icon name="error" /></button>
                 </div>
               </td>
             </tr>
@@ -79,6 +79,7 @@
 </template>
 
 <script setup lang="ts">
+import Icon from '@/components/ui/Icon.vue'
 import { ref, computed, onMounted } from 'vue'
 import { format } from 'date-fns'
 import { useBookingsStore } from '@/stores/bookings'
@@ -141,45 +142,45 @@ onMounted(() => bookingsStore.fetchBookings())
 </script>
 
 <style scoped>
-.page { min-height: 100vh; font-family: 'DM Sans', sans-serif; }
+.page { min-height: 100vh; font-family: system-ui, sans-serif; }
 .topbar {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 20px 32px; border-bottom: 1px solid rgba(255,255,255,0.07);
-  background: rgba(20,23,31,0.8); position: sticky; top: 0; z-index: 10; backdrop-filter: blur(10px);
+  padding: 20px 32px; border-bottom: 1px solid rgba(var(--overlay),0.07);
+  background: var(--surface); position: sticky; top: 0; z-index: 10; backdrop-filter: blur(10px);
 }
 .topbar h1 { font-size: 22px; font-weight: 600; }
 .filters { display: flex; gap: 6px; }
 .filter-btn {
   padding: 6px 14px; border-radius: 8px; background: transparent;
-  border: 1px solid rgba(255,255,255,0.08); color: #7a7f94; font-size: 12px;
+  border: 1px solid rgba(var(--overlay),0.08); color: var(--muted); font-size: 12px;
   cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 6px;
-  font-family: 'DM Sans', sans-serif;
+  font-family: system-ui, sans-serif;
 }
-.filter-btn:hover { color: #c2c5d6; border-color: rgba(255,255,255,0.15); }
-.filter-btn.active { background: rgba(124,106,255,0.15); color: #a78bfa; border-color: rgba(124,106,255,0.3); }
-.badge { background: #7c6aff; color: white; font-size: 10px; padding: 1px 6px; border-radius: 10px; }
+.filter-btn:hover { color: var(--light); border-color: rgba(var(--overlay),0.15); }
+.filter-btn.active { background: rgba(124,106,255,0.15); color: var(--accent2); border-color: rgba(124,106,255,0.3); }
+.badge { background:var(--accent); color: white; font-size: 10px; padding: 1px 6px; border-radius: 10px; }
 .content { padding: 28px 32px; }
-.card { background: #14171f; border: 1px solid rgba(255,255,255,0.07); border-radius: 16px; padding: 8px; }
-.empty { color: #7a7f94; text-align: center; padding: 40px; }
+.card { background: var(--surface); border: 1px solid rgba(var(--overlay),0.07); border-radius: 16px; padding: 8px; }
+.empty { color: var(--muted); text-align: center; padding: 40px; }
 table { width: 100%; border-collapse: collapse; }
-thead th { text-align: left; padding: 10px 16px; font-size: 11px; color: #7a7f94; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 500; border-bottom: 1px solid rgba(255,255,255,0.07); }
-tbody tr { border-bottom: 1px solid rgba(255,255,255,0.04); transition: background 0.15s; }
+thead th { text-align: left; padding: 10px 16px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 500; border-bottom: 1px solid rgba(var(--overlay),0.07); }
+tbody tr { border-bottom: 1px solid rgba(var(--overlay),0.04); transition: background 0.15s; }
 tbody tr:last-child { border-bottom: none; }
-tbody tr:hover { background: rgba(255,255,255,0.02); }
-tbody td { padding: 13px 16px; font-size: 13px; color: #c2c5d6; vertical-align: middle; }
+tbody tr:hover { background: rgba(var(--overlay),0.02); }
+tbody td { padding: 13px 16px; font-size: 13px; color: var(--light); vertical-align: middle; }
 .client-info { display: flex; align-items: center; gap: 10px; }
 .avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; }
-.client-name { font-weight: 500; color: #f0f0f5; font-size: 13px; }
-.client-handle { font-size: 11px; color: #7a7f94; }
+.client-name { font-weight: 500; color: var(--text); font-size: 13px; }
+.client-handle { font-size: 11px; color: var(--muted); }
 .status-badge { display: inline-flex; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; }
-.status-badge.pending { background: rgba(245,192,74,0.1); color: #f5c04a; border: 1px solid rgba(245,192,74,0.2); }
-.status-badge.confirmed { background: rgba(52,211,153,0.1); color: #34d399; border: 1px solid rgba(52,211,153,0.2); }
-.status-badge.cancelled_by_client, .status-badge.cancelled_by_master { background: rgba(248,113,113,0.1); color: #f87171; border: 1px solid rgba(248,113,113,0.2); }
-.status-badge.completed { background: rgba(255,255,255,0.05); color: #7a7f94; border: 1px solid rgba(255,255,255,0.1); }
+.status-badge.pending { background: rgba(245,192,74,0.1); color: var(--gold); border: 1px solid rgba(245,192,74,0.2); }
+.status-badge.confirmed { background: rgba(52,211,153,0.1); color: var(--green); border: 1px solid rgba(52,211,153,0.2); }
+.status-badge.cancelled_by_client, .status-badge.cancelled_by_master { background: rgba(248,113,113,0.1); color: var(--red); border: 1px solid rgba(248,113,113,0.2); }
+.status-badge.completed { background: rgba(var(--overlay),0.05); color: var(--muted); border: 1px solid rgba(var(--overlay),0.1); }
 .actions { display: flex; gap: 6px; }
-.btn-confirm { padding: 5px 12px; border-radius: 7px; background: rgba(52,211,153,0.1); color: #34d399; border: 1px solid rgba(52,211,153,0.2); cursor: pointer; font-size: 12px; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+.btn-confirm { padding: 5px 12px; border-radius: 7px; background: rgba(52,211,153,0.1); color: var(--green); border: 1px solid rgba(52,211,153,0.2); cursor: pointer; font-size: 12px; font-family: system-ui, sans-serif; transition: all 0.15s; }
 .btn-confirm:hover { background: rgba(52,211,153,0.2); }
-.btn-cancel { padding: 5px 10px; border-radius: 7px; background: transparent; color: #f87171; border: 1px solid rgba(248,113,113,0.2); cursor: pointer; font-size: 12px; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+.btn-cancel { padding: 5px 10px; border-radius: 7px; background: transparent; color: var(--red); border: 1px solid rgba(248,113,113,0.2); cursor: pointer; font-size: 12px; font-family: system-ui, sans-serif; transition: all 0.15s; }
 .btn-cancel:hover { background: rgba(248,113,113,0.1); }
 
 /* Tablet Responsive */
@@ -262,7 +263,7 @@ tbody td { padding: 13px 16px; font-size: 13px; color: #c2c5d6; vertical-align: 
     flex-direction: column;
     gap: 12px;
     padding: 16px;
-    border-bottom: 1px solid rgba(255,255,255,0.07);
+    border-bottom: 1px solid rgba(var(--overlay),0.07);
     border-radius: 0;
   }
 
@@ -281,7 +282,7 @@ tbody td { padding: 13px 16px; font-size: 13px; color: #c2c5d6; vertical-align: 
   tbody td::before {
     content: attr(data-label);
     font-size: 10px;
-    color: #7a7f94;
+    color: var(--muted);
     text-transform: uppercase;
     letter-spacing: 0.6px;
     min-width: 100px;

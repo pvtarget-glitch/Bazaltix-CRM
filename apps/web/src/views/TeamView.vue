@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '@/components/ui/Icon.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -93,7 +94,7 @@ watch(team,()=>{ search.value=''; modal.value?.close(); run() })
           <h3>{{t('crm.'+stage)}} · {{visible.filter(o=>o.stage===stage).length}}</h3>
           <article v-for="o in visible.filter(x=>x.stage===stage)" :key="o.id">
             <small class="source" v-if="o.cmsRequestId">Bazaltix CMS · {{o.cmsRequestId}}</small>
-            <button class="details" @click="card?.open('order',o.id)">{{o.title}} ↗</button>
+            <button class="details" @click="card?.open('order',o.id)">{{o.title}} <Icon name="open" /></button>
             <p>{{ label(people.get(o.clientId)) }}</p>
             <small>{{ names.get(o.assigneeId) }}</small>
             <p v-if="o.startsAt"><small>{{o.bookingId?'Telegram · ':''}}{{new Date(o.startsAt).toLocaleString($i18n.locale,{dateStyle:'short',timeStyle:'short'})}}</small></p>
@@ -139,19 +140,19 @@ watch(team,()=>{ search.value=''; modal.value?.close(); run() })
 header,footer,.person{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 header{margin-bottom:24px} h1{font-size:30px;margin-top:6px}
 small,p,.person span{color:var(--light)} p{margin:10px 0} p[role=alert]{color:var(--red)}
-input,select,button{padding:11px 14px;border:1px solid #343748;border-radius:9px;color:var(--text);font:inherit;background:var(--bg);width:100%;min-width:0}
+input,select,button{padding:11px 14px;border:1px solid var(--border);border-radius:9px;color:var(--text);font:inherit;background:var(--bg);width:100%;min-width:0}
 input[type=search]{max-width:410px;background:var(--surface)}
-button{cursor:pointer;background:#6451d7;border-color:transparent;width:auto;font-weight:600}
-.outline{background:var(--surface2);border-color:#343748}
+button{cursor:pointer;background:var(--accent);color:white;border-color:transparent;width:auto;font-weight:600}
+.outline{color:var(--text);background:var(--surface2);border-color:var(--border)}
 button:disabled,select:disabled{opacity:.6;cursor:default}
 button:hover{border-color:var(--accent2)}
 .board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:26px}
-.board section{--dot:#a78bfa;background:#12151d;padding:15px;border-radius:14px;min-height:180px}
-.board section:nth-child(2){--dot:#f5c04a}.board section:nth-child(3){--dot:#34d399}.board section:last-child{--dot:#8590a1}
+.board section{--dot:var(--accent2);background:var(--lane);padding:15px;border-radius:14px;min-height:180px}
+.board section:nth-child(2){--dot:var(--gold)}.board section:nth-child(3){--dot:var(--green)}.board section:last-child{--dot:var(--muted)}
 h3{font-size:15px;margin-bottom:18px}h3:before{content:'';display:inline-block;background:var(--dot);border-radius:50%;width:9px;height:9px;margin-right:8px}
 article,dialog{padding:16px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text);margin-bottom:12px}
-button.details{background:transparent;padding:3px 0;text-align:left;width:100%;overflow-wrap:anywhere;color:#c4b5fd}
-.source{display:block;color:#81d9be;font-size:12px;margin-bottom:6px}
+button.details{background:transparent;padding:3px 0;text-align:left;width:100%;overflow-wrap:anywhere;color:var(--accent2)}
+.source{display:block;color:var(--green);font-size:12px;margin-bottom:6px}
 article select{margin-top:16px;font-size:13px}
 dialog{margin:auto;width:min(94vw,445px);padding:24px}
 dialog::backdrop{background:#000a}label{display:block;margin:16px 0}label input,label select{display:block;margin-top:6px}

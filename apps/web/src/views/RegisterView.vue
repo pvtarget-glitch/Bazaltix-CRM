@@ -1,7 +1,8 @@
 <template>
   <div class="auth-page">
-    <div class="auth-card">
-      <div class="logo">Bazaltix CRM</div>
+    <div class="auth-card bz-card">
+      <ThemeSwitch class="auth-theme" />
+      <div class="logo"><img width="34" height="34" alt="" src="/favicon.svg">Bazaltix CRM</div>
       <form class="auth-form" @submit.prevent="advance">
         <h1 aria-live="polite">{{ step }} / 3 · {{ t('setup.step'+step) }}</h1>
         <progress :value="step" max="3"></progress>
@@ -57,6 +58,7 @@
 </template>
 
 <script setup lang="ts">
+import ThemeSwitch from '@/components/ui/ThemeSwitch.vue'
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { authApi } from '@/api'
@@ -106,50 +108,47 @@ async function advance() {
 }
 </script>
 <style scoped>
-h1 { font-size:18px; margin:18px 0 0; color:#eee; }
-progress { width:100%; accent-color:#a78bfa; height:6px; }
-label { display:grid; gap:7px; color:#dedbea; font-size:14px; }
+h1 { font-size:18px; margin:18px 0 0; color:var(--text); }
+progress { width:100%; accent-color:var(--accent2); height:6px; }
+label { display:grid; gap:7px; color:var(--text); font-size:14px; }
 .check { display:flex; align-items:center; min-height:44px; }
-p { color:#b3b6ca; font-size:14px; overflow-wrap:anywhere; }
-.back { background:transparent; color:#c8b7ff; cursor:pointer; border:none; min-height:44px; }
+p { color:var(--muted); font-size:14px; overflow-wrap:anywhere; }
+.back { background:transparent; color:var(--accent2); cursor:pointer; border:none; min-height:44px; }
 .auth-form .form-input { min-width:0; width:100%; font-size:16px; }
 @media(max-width:480px){ .auth-page .auth-card { padding:24px; } }
 .auth-page {
   min-height: 100vh; display: flex; align-items: center; justify-content: center;
-  background: #0d0f14;
+  background: var(--bg);
   background-image: linear-gradient(rgba(124,106,255,0.03) 1px, transparent 1px),
     linear-gradient(90deg, rgba(124,106,255,0.03) 1px, transparent 1px);
   background-size: 40px 40px;
 }
 .auth-card {
-  width: min(94vw, 410px); background: #14171f; border: 1px solid rgba(255,255,255,0.07);
+  width: min(94vw, 410px); background: var(--surface); border: 1px solid rgba(var(--overlay),0.07);
   border-radius: 20px; padding: 40px; box-shadow: 0 20px 60px rgba(0,0,0,0.5);
 }
-.logo {
-  font-size: 28px; font-weight: 700; text-align: center;
-  background: linear-gradient(135deg, #a78bfa, #f5c04a);
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 4px;
-}
-.logo-sub { text-align: center; font-size: 13px; color: #7a7f94; margin-bottom: 28px; }
+.auth-theme { margin:0 auto 20px; }
+.logo { display:flex; gap:10px; align-items:center; justify-content:center; font-size:24px; font-weight:700; margin-bottom:8px; }
+.logo-sub { text-align: center; font-size: 13px; color: var(--muted); margin-bottom: 28px; }
 .auth-form { display: flex; flex-direction: column; gap: 14px; }
 .form-group { display: flex; flex-direction: column; gap: 6px; }
-.form-label { font-size: 11px; color: #7a7f94; text-transform: uppercase; letter-spacing: 0.6px; }
+.form-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
 .form-input {
-  background: #1a1e28; border: 1px solid rgba(255,255,255,0.07); border-radius: 10px;
-  padding: 11px 14px; font-size: 14px; color: #f0f0f5;
-  font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.2s;
+  background: var(--surface2); border: 1px solid rgba(var(--overlay),0.07); border-radius: 10px;
+  padding: 11px 14px; font-size: 14px; color: var(--text);
+  font-family: system-ui, sans-serif; outline: none; transition: border-color 0.2s;
 }
-.form-input:focus { border-color: #7c6aff; box-shadow: 0 0 0 3px rgba(124,106,255,0.15); }
-.error { font-size: 12px; color: #f87171; padding: 8px 12px; background: rgba(248,113,113,0.1); border-radius: 8px; }
+.form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124,106,255,0.15); }
+.error { font-size: 12px; color: var(--red); padding: 8px 12px; background: rgba(248,113,113,0.1); border-radius: 8px; }
 .btn-primary {
-  padding: 12px; border-radius: 10px; background: linear-gradient(135deg, #7c6aff, #6d5ce7);
+  padding: 12px; border-radius: 10px; background:var(--accent);
   color: white; font-size: 14px; font-weight: 500; border: none; cursor: pointer;
-  transition: all 0.2s; font-family: 'DM Sans', sans-serif; margin-top: 4px;
+  transition: all 0.2s; font-family: system-ui, sans-serif; margin-top: 4px;
 }
 .btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(124,106,255,0.4); }
 .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
-.auth-footer { text-align: center; font-size: 13px; color: #7a7f94; margin-top: 20px; }
-.auth-footer a { color: #a78bfa; text-decoration: none; }
+.auth-footer { text-align: center; font-size: 13px; color: var(--muted); margin-top: 20px; }
+.auth-footer a { color: var(--accent2); text-decoration: none; }
 .auth-footer a:hover { text-decoration: underline; }
 
 /* Mobile Responsive */

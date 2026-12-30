@@ -30,7 +30,7 @@
                   <div class="avatar" :style="{ background: avatarColor(c.firstName) }">
                     {{ initials(c) }}
                   </div>
-                  <button class="client-name" @click="card?.open('client',c.id)">{{ c.firstName }} {{ c.lastName }} ↗</button>
+                  <button class="client-name" @click="card?.open('client',c.id)">{{ c.firstName }} {{ c.lastName }} <Icon name="open" /></button>
                 </div>
               </td>
               <td :data-label="t('clients.table.contact')">
@@ -52,6 +52,7 @@
 </template>
 
 <script setup lang="ts">
+import Icon from '@/components/ui/Icon.vue'
 import { ref, computed, onMounted } from 'vue'
 import { format } from 'date-fns'
 import api from '@/api'
@@ -95,25 +96,25 @@ onMounted(load)
 </script>
 
 <style scoped>
-.page { min-height: 100vh; font-family: 'DM Sans', sans-serif; }
-.topbar { display: flex; align-items: center; justify-content: space-between; padding: 20px 32px; border-bottom: 1px solid rgba(255,255,255,0.07); background: rgba(20,23,31,0.8); position: sticky; top: 0; z-index: 10; backdrop-filter: blur(10px); }
+.page { min-height: 100vh; font-family: system-ui, sans-serif; }
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 20px 32px; border-bottom: 1px solid rgba(var(--overlay),0.07); background: var(--surface); position: sticky; top: 0; z-index: 10; backdrop-filter: blur(10px); }
 .topbar h1 { font-size: 22px; font-weight: 600; }
-.search-input { background: #1a1e28; border: 1px solid rgba(255,255,255,0.07); border-radius: 10px; padding: 8px 14px; font-size: 13px; color: #f0f0f5; font-family: 'DM Sans', sans-serif; outline: none; width: 280px; transition: border-color 0.2s; }
-.search-input:focus { border-color: #7c6aff; }
+.search-input { background: var(--surface2); border: 1px solid rgba(var(--overlay),0.07); border-radius: 10px; padding: 8px 14px; font-size: 13px; color: var(--text); font-family: system-ui, sans-serif; outline: none; width: 280px; transition: border-color 0.2s; }
+.search-input:focus { border-color: var(--accent); }
 .content { padding: 28px 32px; }
-.card { background: #14171f; border: 1px solid rgba(255,255,255,0.07); border-radius: 16px; padding: 8px; }
-.empty { color: #7a7f94; text-align: center; padding: 40px; }
+.card { background: var(--surface); border: 1px solid rgba(var(--overlay),0.07); border-radius: 16px; padding: 8px; }
+.empty { color: var(--muted); text-align: center; padding: 40px; }
 table { width: 100%; border-collapse: collapse; }
-thead th { text-align: left; padding: 10px 16px; font-size: 11px; color: #7a7f94; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 500; border-bottom: 1px solid rgba(255,255,255,0.07); }
-tbody tr { border-bottom: 1px solid rgba(255,255,255,0.04); transition: background 0.15s; }
+thead th { text-align: left; padding: 10px 16px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 500; border-bottom: 1px solid rgba(var(--overlay),0.07); }
+tbody tr { border-bottom: 1px solid rgba(var(--overlay),0.04); transition: background 0.15s; }
 tbody tr:last-child { border-bottom: none; }
-tbody tr:hover { background: rgba(255,255,255,0.02); }
-tbody td { padding: 13px 16px; font-size: 13px; color: #c2c5d6; vertical-align: middle; }
+tbody tr:hover { background: rgba(var(--overlay),0.02); }
+tbody td { padding: 13px 16px; font-size: 13px; color: var(--light); vertical-align: middle; }
 .client-info { display: flex; align-items: center; gap: 10px; }
 .avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; }
-.client-name { background:transparent;border:0;cursor:pointer;text-align:left;overflow-wrap:anywhere;font:inherit;font-weight: 500; color: #f0f0f5; }
-.username { color: #29b6f6; }
-.muted { color: #7a7f94; }
+.client-name { background:transparent;border:0;cursor:pointer;text-align:left;overflow-wrap:anywhere;font:inherit;font-weight: 500; color: var(--text); }
+.username { color: var(--info-color); }
+.muted { color: var(--muted); }
 
 /* Tablet Responsive */
 @media (max-width: 1024px) {
@@ -187,7 +188,7 @@ tbody td { padding: 13px 16px; font-size: 13px; color: #c2c5d6; vertical-align: 
     flex-direction: column;
     gap: 10px;
     padding: 16px;
-    border-bottom: 1px solid rgba(255,255,255,0.07);
+    border-bottom: 1px solid rgba(var(--overlay),0.07);
     border-radius: 0;
   }
 
@@ -205,7 +206,7 @@ tbody td { padding: 13px 16px; font-size: 13px; color: #c2c5d6; vertical-align: 
   tbody td::before {
     content: attr(data-label);
     font-size: 10px;
-    color: #7a7f94;
+    color: var(--muted);
     text-transform: uppercase;
     letter-spacing: 0.6px;
     min-width: 110px;

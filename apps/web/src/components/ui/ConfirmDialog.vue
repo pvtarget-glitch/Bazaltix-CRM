@@ -37,8 +37,8 @@ const { visible, options, accept, cancel } = useConfirm()
   z-index: 1000;
 }
 .dialog {
-  background: #14171f;
-  border: 1px solid rgba(255,255,255,0.1);
+  background: var(--surface);
+  border: 1px solid rgba(var(--overlay),0.1);
   border-radius: 16px;
   padding: 28px;
   width: 380px;
@@ -46,25 +46,25 @@ const { visible, options, accept, cancel } = useConfirm()
   box-shadow: 0 20px 60px rgba(0,0,0,0.5);
 }
 .dialog-title   { font-size: 17px; font-weight: 600; margin-bottom: 8px; }
-.dialog-message { font-size: 14px; color: #7a7f94; line-height: 1.5; margin-bottom: 24px; }
+.dialog-message { font-size: 14px; color: var(--muted); line-height: 1.5; margin-bottom: 24px; }
 .dialog-actions { display: flex; gap: 10px; justify-content: flex-end; }
 
 .btn-cancel {
   padding: 9px 18px; border-radius: 10px;
-  background: transparent; border: 1px solid rgba(255,255,255,0.1);
-  color: #c2c5d6; font-size: 13px; cursor: pointer;
-  font-family: 'DM Sans', sans-serif; transition: all 0.15s;
+  background: transparent; border: 1px solid rgba(var(--overlay),0.1);
+  color: var(--light); font-size: 13px; cursor: pointer;
+  font-family: system-ui, sans-serif; transition: all 0.15s;
 }
-.btn-cancel:hover { background: rgba(255,255,255,0.05); }
+.btn-cancel:hover { background: rgba(var(--overlay),0.05); }
 
 .btn-confirm {
   padding: 9px 18px; border-radius: 10px;
-  background: linear-gradient(135deg, #7c6aff, #6d5ce7);
+  background:var(--accent);
   border: none; color: white; font-size: 13px; font-weight: 500;
-  cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s;
+  cursor: pointer; font-family: system-ui, sans-serif; transition: all 0.2s;
 }
 .btn-confirm:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(124,106,255,0.4); }
-.btn-confirm.danger { background: linear-gradient(135deg, #f87171, #ef4444); }
+.btn-confirm.danger { background: linear-gradient(135deg, var(--red), var(--red)); }
 .btn-confirm.danger:hover { box-shadow: 0 4px 16px rgba(248,113,113,0.4); }
 
 .modal-enter-active, .modal-leave-active { transition: opacity 0.2s; }
