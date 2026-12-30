@@ -571,6 +571,10 @@
   "all": "All dates. Refunds due on cancelled orders are listed separately and excluded from debt."
 },
  "crm": {
+  "docsAddress": "Docs URL",
+  "docsHelp": "Only the order ID is passed. Docs loads saved data after CRM sign-in.",
+  "docsOpen": "Create document",
+  "docsInvalid": "Enter an HTTPS or local HTTP origin without a path.",
   "calendar": "Team calendar",
   "start": "Start time",
   "minutes": "Duration, min",

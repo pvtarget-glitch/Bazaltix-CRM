@@ -24,6 +24,18 @@ const me = useAuthStore().master
 const modal = ref<HTMLDialogElement>()
 const order = ref<Order>()
 const client = ref<Contact & {orders:Summary[]}>()
+const docsUrl = ref(localStorage.getItem('bazaltix.docs') || 'http://127.0.0.1:8100')
+const docsLink = computed(() => {
+  try {
+    const url = new URL(docsUrl.value)
+    if (!order.value || url.username || url.password || url.search || url.hash || url.pathname !== '/') return ''
+    if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost','127.0.0.1'].includes(url.hostname))) return ''
+    return url.origin + '/#order=' + order.value.id
+  } catch { return '' }
+})
+function rememberDocs() {
+  if (docsLink.value) localStorage.setItem('bazaltix.docs', docsUrl.value)
+}
 const busy = ref(false)
 const error = ref('')
 const editable = ref(false)
@@ -126,6 +138,14 @@ defineExpose({open})
       <p v-if="error" role="alert">{{error}}</p>
       <button class="save" v-if="editable && fields()" :disabled="busy">{{t('common.save')}}</button>
     </form>
+    <details v-if="order" class="materials">
+      <summary>Bazaltix Docs</summary>
+      <label>{{t('crm.docsAddress')}}<input v-model.trim="docsUrl" type="url" /></label>
+      <small>{{t('crm.docsHelp')}}</small>
+      <a v-if="docsLink" :href="docsLink" target="_blank" rel="noopener noreferrer"
+         class="docs-link" @click="rememberDocs">{{t('crm.docsOpen')}} ↗</a>
+      <p v-else role="alert">{{t('crm.docsInvalid')}}</p>
+    </details>
     <details v-if="order" class="materials"><summary>{{t("stock.materials")}}</summary>
       <StockPanel :key="order.id" :order-id="order.id" :editable="editable" :cancelled="order.stage==='cancelled'" />
     </details>
@@ -155,6 +175,7 @@ defineExpose({open})
 </template>
 
 <style scoped>
+.docs-link{display:block;color:var(--text);font-weight:600;margin-top:12px}
 .materials{margin-top:16px;padding:14px;background:var(--lane);border:1px solid var(--border);border-radius:12px;font-size:14px}.materials summary{cursor:pointer;font-weight:600}
 dialog{margin:auto;padding:24px;width:min(94vw,540px);max-height:90dvh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:18px;overflow-wrap:anywhere}
 dialog::backdrop{background:#060611bf}
