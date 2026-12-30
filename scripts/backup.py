@@ -79,6 +79,12 @@ def restore(path, keep):
                 UPDATE masters SET "telegramBotToken"=NULL, "telegramChatId"=NULL,
                     "telegramBotUsername"=NULL, "botIsRunning"=false;
                 DELETE FROM cms_links;
+                DO $$ BEGIN
+                    IF to_regclass('integration_keys') IS NOT NULL THEN
+                        DELETE FROM integration_keys;
+                        DELETE FROM webhook_targets;
+                    END IF;
+                END $$;
             """)
             ready = True
         finally:
@@ -86,7 +92,7 @@ def restore(path, keep):
                 compose(project, 'down', '-v')
         print('Проверка восстановления пройдена.')
         if keep:
-            print('Telegram и CMS отключены в копии. Запуск из каталога CRM')
+            print('Все интеграции отключены в копии. Запуск из каталога CRM')
             print(f'CRM_PORT=18080 docker compose -p {project} -f compose.yaml up -d --build')
             print('Остановка с сохранением данных')
             print(f'docker compose -p {project} -f compose.yaml down')

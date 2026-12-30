@@ -15,7 +15,7 @@ export const databaseConfig = (
   url: config.get('DATABASE_URL'),
   entities: [Organization, WorkOrder, Master, Service, ScheduleTemplate, Slot, Booking, Client],
   synchronize: false,
-  logging: config.get('NODE_ENV') === 'development',
+  logging: false, // Queries can include integration credentials.
   migrations: [__dirname + '/../database/migrations/*{.ts,.js}'],
   migrationsRun: true,
 });

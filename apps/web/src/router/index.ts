@@ -27,6 +27,7 @@ const router = createRouter({
         { path: 'stock', component: () => import('@/components/StockPanel.vue') },
         { path: 'integrations', component: () => import('@/views/IntegrationLayout.vue'), children: [
           { path: '', name:'Integrations', component: () => import('@/views/IntegrationsView.vue') },
+          { path: 'api', meta:{ownerOnly:true}, component: () => import('@/views/ApiSettings.vue') },
           { path: 'cms', meta:{ownerOnly:true}, component: () => import('@/views/CmsView.vue') },
           { path: 'telegram', name:'Bot', component: () => import('@/views/BotSettingsView.vue') },
         ] },

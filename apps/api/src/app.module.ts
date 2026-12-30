@@ -1,3 +1,5 @@
+import { IntegrationsController } from "./modules/team/integrations.controller";
+import { WebhookWorker } from "./modules/team/webhook.worker";
 import { CmsController } from './modules/team/cms.controller';
 import { StockController } from './modules/team/stock.controller';
 import { FinanceController } from './modules/team/finance.controller';
@@ -20,7 +22,8 @@ import { HealthModule } from './modules/health/health.module';
 import { databaseConfig } from './config/database.config';
 
 @Module({
-  controllers: [CmsController, TeamController, FinanceController, StockController],
+  providers: [WebhookWorker],
+  controllers: [IntegrationsController, CmsController, TeamController, FinanceController, StockController],
   imports: [
     // Config
     ConfigModule.forRoot({ isGlobal: true, envFilePath: '.env' }),

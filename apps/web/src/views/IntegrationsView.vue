@@ -73,6 +73,7 @@ onMounted(refresh)
         <RouterLink class="bz-button" to="/integrations/cms">{{t('integrations.manage')}}</RouterLink>
       </article>
     </div>
+    <aside v-if="owner" class="bz-card"><div><h2>{{t("exchange.title")}}</h2><small>{{t("exchange.intro")}}</small></div><RouterLink class="bz-button" to="/integrations/api">{{t("integrations.manage")}}</RouterLink></aside>
     <details class="bz-card" v-if="owner">
       <summary>{{t('integrations.api')}}</summary>
       <p>{{t('integrations.scope')}}</p>
@@ -101,6 +102,7 @@ article:only-child{max-width:520px}
 [role=status]{font-size:14px;font-weight:600;margin-bottom:20px}
 .bz-button{font-size:14px}
 article a{align-self:flex-start;text-decoration:none;margin-top:auto}
+aside{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:20px}aside a{text-decoration:none}
 details{margin-top:20px}
 summary{cursor:pointer;font-weight:600}
 details a{color:var(--accent2)}

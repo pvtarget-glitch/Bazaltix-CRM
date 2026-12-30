@@ -2,13 +2,13 @@
 
 Самостоятельная CRM для небольшой команды в сфере услуг. Владелец ведёт заказы и назначает исполнителей, сотрудники работают с общей клиентской базой и личным расписанием. Для ручного приёма заказов Telegram не нужен.
 
-**main · 1.1.0-alpha.2** · [Стабильная версия 1.0.0](https://github.com/pvtarget-glitch/Bazaltix-CRM/releases/tag/v1.0.0) · [English](#english) · [MIT](LICENSE)
+**main · 1.1.0-beta.1** · [Стабильная версия 1.0.0](https://github.com/pvtarget-glitch/Bazaltix-CRM/releases/tag/v1.0.0) · [English](#english) · [MIT](LICENSE)
 
 | Светлая тема | Тёмная тема |
 | --- | --- |
 | [![Светлая доска заказов](docs/screenshots/orders-light.png)](docs/screenshots/orders-light.png) | [![Тёмная доска заказов](docs/screenshots/orders-dark.png)](docs/screenshots/orders-dark.png) |
 
-В ветке main тестируется оформление [Bazaltix Foundation 0.1.0](https://github.com/pvtarget-glitch/Bazaltix-Foundation/tree/4136c1c8cfed8be8370260ac3d87fd96bd2278a1). Компоненты, значки и стили поставляются вместе с CRM. Отдельно устанавливать Foundation не нужно. Схема базы не менялась с 1.0.0.
+В ветке main тестируется оформление [Bazaltix Foundation 0.1.0](https://github.com/pvtarget-glitch/Bazaltix-Foundation/tree/4136c1c8cfed8be8370260ac3d87fd96bd2278a1). Компоненты, значки и стили поставляются вместе с CRM. Отдельно устанавливать Foundation не нужно. При первом запуске beta.1 добавляет таблицы интеграций и триггер заказов. Перед обновлением сделайте резервную копию.
 
 На странице входа и в мастере настройки переключатель расположен над логотипом. После входа откройте боковое меню и нажмите **Светлая тема** или **Тёмная тема** над кнопкой выхода. На телефоне сначала откройте меню в правом верхнем углу. Выбор сохраняется в этом браузере для всех пользователей данного адреса. По умолчанию используется тёмная тема.
 
@@ -54,6 +54,16 @@ docker compose ps
 ![Раздел интеграций у владельца](docs/screenshots/integrations.png)
 
 Справка REST API охватывает проверку номеров и импорт заявок. Ключ CMS не даёт общего доступа к API CRM. Обе интеграции можно оставить выключенными.
+
+### API и Webhooks
+
+В разделе **Интеграции → API и Webhooks** владелец может выдать отдельный ключ каждому приложению. Доступны два права — создание заказа и проверка статуса по ID. Входящие события с одинаковым идентификатором отсеиваются в рамках компании и имени источника.
+
+Исходящая доставка по умолчанию выключена. Разрешённые HTTPS-адреса задаёт администратор сервера в `WEBHOOK_TARGETS`. После подключения получатель узнаёт о создании заказа и изменении этапа. В журнале видны последние 50 событий.
+
+[Примеры запросов, проверка подписи и правила повторной доставки](docs/INTEGRATIONS.md) · [Манифест Foundation](apps/web/public/.well-known/bazaltix.json)
+
+![Проверка повторной доставки на тестовом получателе](docs/screenshots/api.png)
 
 ### Заявки из Bazaltix CMS
 
@@ -145,7 +155,7 @@ python3 integrations/bazaltix_cms.py
 
 ## Резервные копии и восстановление
 
-Нужны Python 3.10+ и доступ к Docker Compose на хосте. Выполняйте команды в каталоге проекта. Команда `backup` сохраняет всю PostgreSQL, включая данные всех компаний и секреты Telegram, проверяет оглавление архива и выводит путь к файлу. Параметр `--dir` меняет каталог назначения.
+Нужны Python 3.10+ и доступ к Docker Compose на хосте. Выполняйте команды в каталоге проекта. Команда `backup` сохраняет всю PostgreSQL, включая данные всех компаний и секреты Telegram и Webhooks, проверяет оглавление архива и выводит путь к файлу. Параметр `--dir` меняет каталог назначения.
 
 ```bash
 dump=$(python3 scripts/backup.py backup) &&
@@ -160,7 +170,7 @@ python3 scripts/backup.py verify "$dump"
 python3 scripts/backup.py restore "$dump"
 ```
 
-Команда `restore` оставит восстановленную базу в новом проекте и выведет команды его запуска и остановки. Сохраните имя проекта. Откройте [копию](http://127.0.0.1:18080) в приватном окне и войдите со старым паролем. Рабочая база остаётся на месте. Копия получает новые ключи JWT, пароль PostgreSQL и пустую очередь Redis. Часы и другие настройки окружения перенесите отдельно. В копии отключены Telegram и входящие заявки CMS. При переходе на копию остановите старый экземпляр до повторного подключения интеграций.
+Команда `restore` оставит восстановленную базу в новом проекте и выведет команды его запуска и остановки. Сохраните имя проекта. Откройте [копию](http://127.0.0.1:18080) в приватном окне и войдите со старым паролем. Рабочая база остаётся на месте. Копия получает новые ключи JWT, пароль PostgreSQL и пустую очередь Redis. Часы и другие настройки окружения перенесите отдельно. В копии отключены Telegram и CMS, удалены ключи API, подписки Webhooks и очередь отправки. При переходе на копию остановите старый экземпляр до повторного подключения интеграций.
 
 По умолчанию файлы лежат в `~/crm-backups`. Дамп не зашифрован. Храните оба файла вместе в защищённом месте вне ноутбука. Восстанавливайте только собственные доверенные архивы версии 0.8 и выше. Контрольная сумма выявляет повреждения и не подтверждает происхождение архива.
 
@@ -172,7 +182,7 @@ python3 scripts/backup.py restore "$dump"
 
 ## Обновление
 
-Эти команды обновляют локальную ветку main до предварительной версии. Для версий 0.9.1 и 1.0.0 схема PostgreSQL не меняется. При запущенной CRM выполните в каталоге проекта
+Эти команды обновляют локальную ветку main до предварительной версии. Миграция PostgreSQL выполняется автоматически при запуске API. При запущенной CRM выполните в каталоге проекта
 
 ```bash
 dump=$(python3 scripts/backup.py backup) &&
@@ -182,7 +192,7 @@ docker compose up -d --build &&
 docker compose ps
 ```
 
-После запуска откройте [CRM](http://127.0.0.1:8080/). Зелёная метка **v1.1.0-alpha.2** подтверждает, что интерфейс и API совпадают по версии. Подробнее о старых установках ниже.
+После запуска откройте [CRM](http://127.0.0.1:8080/). Зелёная метка **v1.1.0-beta.1** подтверждает, что интерфейс и API совпадают по версии. Подробнее о старых установках ниже.
 
 ### Переход с версий 0.1–0.9.0
 
@@ -243,13 +253,15 @@ npm run dev
 
 ## English
 
-The main branch contains the **1.1.0-alpha.2** interface preview. [Stable 1.0.0](https://github.com/pvtarget-glitch/Bazaltix-CRM/releases/tag/v1.0.0) remains available separately. Switch themes on the sign-in page or above Sign out in the sidebar. The choice is saved locally in the browser. No Foundation server or extra installation is needed.
+The main branch contains the **1.1.0-beta.1** integration preview. Back up the database before the automatic migration. [Stable 1.0.0](https://github.com/pvtarget-glitch/Bazaltix-CRM/releases/tag/v1.0.0) remains available separately. Switch themes on the sign-in page or above Sign out in the sidebar. The choice is saved locally in the browser. No Foundation server or extra installation is needed.
 
 Bazaltix CRM is a self-hosted service desk for small teams, built from BookMe. Run `docker compose up -d --build`, open [the setup wizard](http://127.0.0.1:8080/) and create your organization. Add staff under Team, then assign work from the Orders board. Registration closes after the first company by default. Set ALLOW_REGISTRATION=true to allow more companies. To switch the interface language, open Настройки and select English.
 
-Run `python3 scripts/backup.py backup` on the host. Keep the unencrypted dump and its SHA-256 file private. Use `python3 scripts/backup.py verify PATH.dump` for a disposable database restore or replace `verify` with `restore` to keep a separate Compose project. The copy has fresh keys and no pending Redis jobs. Reconnect Telegram and CMS manually after switching over.
+Run `python3 scripts/backup.py backup` on the host. Keep the unencrypted dump and its SHA-256 file private. Use `python3 scripts/backup.py verify PATH.dump` for a disposable database restore or replace `verify` with `restore` to keep a separate Compose project. The copy has fresh keys and no pending Redis jobs. Reconnect Telegram and CMS manually after switching over. Restored copies have no API keys, webhook subscriptions or outgoing jobs.
 
 Under Settings, owners and staff can change their own password. This invalidates previous access and refresh tokens and disconnects live notifications. Sign in again on each device.
+
+Owners can issue separate order creation and status keys under Integrations → API and webhooks. Delivery requires an explicit HTTPS allowlist in WEBHOOK_TARGETS. [Integration guide (RU)](docs/INTEGRATIONS.md).
 
 Each team member manages their own Telegram bot under **Integrations**. Only the owner sees CMS settings and the request API guide. An active key alone does not confirm that the site is sending data. Refresh the page after a connection check and verify the timestamp.
 

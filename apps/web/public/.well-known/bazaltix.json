@@ -1,0 +1,9 @@
+{
+  "spec": "1.0",
+  "id": "crm",
+  "name": "Bazaltix CRM",
+  "version": "1.1.0",
+  "api": ["crm.orders.v1", "cms.request.v1"],
+  "publishes": ["crm.order.created.v1", "crm.order.stage.v1"],
+  "accepts": ["crm.order.create.v1"]
+}

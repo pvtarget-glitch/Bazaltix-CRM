@@ -45,6 +45,7 @@ services:
       REDIS_URL: redis://redis:6379
       COOKIE_SECURE: "${COOKIE_SECURE:-false}"
       ALLOW_REGISTRATION: "${ALLOW_REGISTRATION:-first}"
+      WEBHOOK_TARGETS: "${WEBHOOK_TARGETS:-}"
       TZ: "${TZ:-Europe/Moscow}"
     volumes:
       - database-key:/database:ro

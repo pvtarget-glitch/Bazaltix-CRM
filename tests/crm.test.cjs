@@ -448,6 +448,72 @@ test('tenant access, order lifecycle and booking concurrency', async t => {
       await call('masters/me',owner);
     } finally { socket.disconnect(); }
   });
+  await t.test('scoped integrations, replay after rotation and signed delivery',async t=>{
+    const db=app.get(require('typeorm').DataSource);
+    const worker=app.get(require('../apps/api/dist/modules/team/webhook.worker').WebhookWorker);
+    const url='https://receiver.example.org/events';
+    const original=global.fetch;
+    const sent=[];
+    let response=429;
+    t.mock.method(global,'fetch',async (path,options)=>{
+      if(path!==url)return original(path,options);
+      sent.push(options);
+      return new Response('',{status:response,headers:{'Retry-After':'90'}});
+    });
+    process.env.WEBHOOK_TARGETS=url;
+    t.after(()=>{delete process.env.WEBHOOK_TARGETS});
+    const list=()=>call('v1/integrations',owner);
+    const key=(who,scope)=>call('v1/keys',who,{name:scope,scopes:['orders:'+scope]});
+    await call('v1/integrations',staff,undefined,403);
+    await call('v1/keys',staff,{name:'test',scopes:['orders:create']},403);
+    await call('v1/keys',owner,{name:'test',scopes:['all']},400);
+    await call('v1/hooks',owner,{url:url+'/other'},400);
+    const hook=await call('v1/hooks',owner,{url});
+    const write=await key(owner,'create');
+    const read=await key(owner,'status');
+    const event={id:randomUUID(),type:'crm.order.create.v1',occurredAt:new Date().toISOString(),
+      data:{name:'Example',phone:'+12345678901',title:'Repair'}};
+    const send=(k,status=200,body=event)=>call('v1/events',{accessToken:k.token},body,status);
+    await send(read,403);
+    await send(write,400,{...event,data:{...event.data,org:other.master.id}});
+    const [a,b]=await Promise.all([send(write),send(write)]);
+    assert.deepEqual(a,b);
+    await send(write,409,{...event,data:{...event.data,name:'Other'}});
+    const path='v1/orders/'+a.orderId;
+    await call(path,{accessToken:write.token},undefined,403);
+    await call(path,{accessToken:(await key(other,'status')).token},undefined,404);
+    assert.deepEqual(await call(path,{accessToken:read.token}),{id:a.orderId,stage:'new'});
+    await call('v1/keys/'+write.id,owner,undefined,200,'DELETE');
+    await send(write,401);
+    assert.deepEqual(await send(await key(owner,'create')),a);
+    assert.equal((await call('v1/integrations',other)).log.length,0);
+    const info=await list();
+    assert.equal(info.log.length,2);
+    for(const value of [hook.secret,read.token,event.data.phone])assert.ok(!JSON.stringify(info).includes(value));
+    await worker.tick();
+    const [request]=sent;
+    const stamp=request.headers['X-Bazaltix-Timestamp'];
+    assert.equal(request.redirect,'manual');
+    assert.equal(request.headers['X-Bazaltix-Signature'],'sha256='+require('crypto').createHmac('sha256',hook.secret)
+      .update(stamp+'.'+request.body).digest('hex'));
+    assert.deepEqual(JSON.parse(request.body).data,{orderId:a.orderId,stage:'new'});
+    const job=async()=> (await list()).log.find(e=>e.kind==='crm.order.created.v1');
+    assert.equal((await job()).result,'429');
+    assert.ok(Date.parse((await job()).due)>Date.now()+80000);
+    response=200;
+    await db.query('UPDATE webhook_jobs SET due=now() WHERE target=$1',[hook.id]);
+    await worker.tick();
+    assert.equal(sent[1].body,request.body);
+    assert.equal((await job()).due,null);
+    assert.equal((await job()).attempts,2);
+    response=403;
+    await call('team/orders/'+a.orderId,owner,{stage:'active'},200,'PATCH');
+    await worker.tick();
+    assert.equal(JSON.parse(sent[2].body).type,'crm.order.stage.v1');
+    assert.ok((await list()).hooks[0].paused);
+    await call('v1/hooks/'+hook.id,owner,undefined,200,'DELETE');
+    assert.equal((await list()).hooks.length,0);
+  });
   await t.test('disabled employee loses access',async()=>{
     await call('team/members/'+staffId+'/disable',other,{},404,'PATCH');
     await call('team/members/'+staffId+'/disable',owner,{},200,'PATCH');
