@@ -1,7 +1,7 @@
-import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import { BadGatewayException, ConflictException, Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Not, IsNull } from 'typeorm';
-import { Bot, InlineKeyboard, Context } from 'grammy';
+import { Api, Bot, InlineKeyboard, Context } from 'grammy';
 import { format } from 'date-fns';
 import { ru, enUS } from 'date-fns/locale';
 import { Master } from '../masters/entities/master.entity';
@@ -70,6 +70,7 @@ export class BotService implements OnModuleInit, OnModuleDestroy {
     });
 
     this.logger.log(`Starting bots for ${masters.length} masters...`);
+    await this.masterRepo.update({ botIsRunning: true }, { botIsRunning: false });
     await Promise.allSettled(masters.map((m) => this.startBot(m)));
   }
 
@@ -80,40 +81,54 @@ export class BotService implements OnModuleInit, OnModuleDestroy {
   }
 
   // ── Start / Stop individual bot ────────────────────────────────────────────
-  async startBot(master: Master): Promise<void> {
-    if (this.bots.has(master.id)) {
-      await this.stopBot(master.id);
+  private starting = new Map<string, Promise<void>>();
+
+  async startBot(master: Master, token = master.telegramBotToken): Promise<void> {
+    if (!token || this.starting.has(master.id) || this.bots.has(master.id)) {
+      throw new ConflictException('Bot already running or starting');
     }
-
-    if (!master.telegramBotToken) {
-      throw new Error('Telegram bot token is not set');
+    const pending = this.launch(master, token);
+    this.starting.set(master.id, pending);
+    try {
+      await pending;
+    } finally {
+      this.starting.delete(master.id);
     }
+  }
 
-    const bot = new Bot(master.telegramBotToken);
-    const ids = new CallbackIdStore();
+  private async launch(master: Master, token: string) {
+    try {
+      const bot = new Bot(token);
+      try {
+        bot.botInfo = await new Api(token, { timeoutSeconds: 10 }).getMe();
+      } catch {
+        throw new BadGatewayException('Telegram verification failed');
+      }
+      const ids = new CallbackIdStore();
+      this.registerHandlers(bot, master, ids);
+      bot.catch(() => this.logger.error('Telegram update failed'));
 
-    this.registerHandlers(bot, master, ids);
-
-    bot.catch((err) => {
-      this.logger.error("Telegram update failed");
-    });
-
-    bot.start({ drop_pending_updates: true }).catch((err) => {
-      this.logger.error("Telegram polling failed");
-    });
-
-    this.bots.set(master.id, { bot, master, ids });
-
-    // Update DB status
-    await this.masterRepo.update(master.id, {
-      botIsRunning: true,
-      telegramBotUsername: (await bot.api.getMe()).username,
-    });
-
-    this.logger.log("Telegram polling started");
+      // The employee may have been deactivated during verification.
+      const result = await this.masterRepo.update({ id:master.id, isActive:true }, {
+        telegramBotToken: token, telegramBotUsername: bot.botInfo.username, botIsRunning: true,
+      });
+      if (!result.affected) throw new ConflictException('Inactive account');
+      this.bots.set(master.id, { bot, master, ids });
+      void bot.start({ drop_pending_updates: true }).catch(async () => {
+        if (this.bots.get(master.id)?.bot !== bot) return;
+        this.bots.delete(master.id);
+        this.logger.error('Telegram polling failed');
+        await this.masterRepo.update(master.id, { botIsRunning:false })
+          .catch(() => this.logger.error('Failed to save Telegram state'));
+      });
+    } catch (error) {
+      if (error.code === '23505') throw new ConflictException('Bot already assigned');
+      throw error;
+    }
   }
 
   async stopBot(masterId: string): Promise<void> {
+    await this.starting.get(masterId)?.catch(() => undefined);
     const instance = this.bots.get(masterId);
     if (instance) {
       await instance.bot.stop();

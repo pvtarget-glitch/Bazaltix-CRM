@@ -1,5 +1,7 @@
 <script setup lang="ts">
 const paths = {
+  integrations:'M8 3v5m8-5v5M5 8h14v3a7 7 0 0 1-14 0zM12 18v4',
+  back:'M20 12H4m7-7-7 7 7 7',
   orders:'M3 4h18v16H3z M9 4v16 M15 4v16',
   calendar:'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 14h2 M14 14h2 M8 17h2',
   inbox:'M5 10a7 7 0 0 1 14 0v5l2 3H3l2-3z M10 21h4',

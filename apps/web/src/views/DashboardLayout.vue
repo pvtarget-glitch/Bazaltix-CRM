@@ -65,21 +65,15 @@
         <RouterLink to="/schedule" class="nav-item">
           <Icon name="schedule" /> {{ t('nav.schedule') }}
         </RouterLink>
-        <RouterLink to="/bot" class="nav-item">
-          <Icon name="bot" /> {{ t('nav.bot') }}
-          <span v-if="botRunning" class="badge bot-badge">ON</span>
+        <RouterLink to="/integrations" class="nav-item" :class="{ 'router-link-active': $route.path.startsWith('/integrations/') }">
+          <Icon name="integrations" /> {{ t('integrations.title') }}
         </RouterLink>
-        <RouterLink v-if="auth.master?.role==='owner'" to="/cms" class="nav-item"><Icon name="cms" /> Bazaltix CMS</RouterLink>
         <RouterLink to="/settings" class="nav-item">
           <Icon name="settings" /> {{ t('nav.settings') }}
         </RouterLink>
       </nav>
 
       <div class="sidebar-bottom">
-        <div v-if="botRunning" class="tg-link">
-          <Icon name="bot" />
-          @{{ auth.master?.telegramBotUsername }}
-        </div>
         <ThemeSwitch />
         <button class="btn-logout" @click="auth.logout()"><Icon name="logout" /> {{ t('auth.logout') }}</button>
       </div>
@@ -166,7 +160,7 @@ const initials = computed(() => {
   return name.split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase()
 })
 
-const botRunning = computed(() => auth.master?.botIsRunning)
+
 
 onMounted(() => {
   refreshInbox()
@@ -244,16 +238,9 @@ onUnmounted(() => {
   border-radius: 20px; min-width: 20px; text-align: center;
 }
 .mobile-header .badge{margin-right:4px;color:white;text-decoration:none;display:grid;place-items:center;min-width:36px;border-radius:10px;padding:4px}
-.bot-badge { background:var(--accent);color:white; }
+
 
 .sidebar-bottom { padding: 16px; border-top: 1px solid rgba(var(--overlay),0.07); }
-.tg-link {
-  display: flex; align-items: center; gap: 8px;
-  padding: 10px 12px; border-radius: 10px;
-  background: rgba(41,182,246,0.1);
-  border: 1px solid rgba(41,182,246,0.2);
-  color: var(--info-color); font-size: 12px; font-weight: 500; margin-bottom: 8px;
-}
 .btn-logout {
   width: 100%; padding: 9px; border-radius: 10px;
   background: transparent; border: 1px solid rgba(var(--overlay),0.07);
@@ -293,7 +280,7 @@ onUnmounted(() => {
 .sidebar-master { padding:12px 18px; }
 .nav-item { font-size:14px; padding:8px 12px; }
 @media(max-width:768px){ .mobile-header .brand { flex-direction:column; align-items:flex-start; } }
-@media(max-height:550px){ .sidebar .sidebar-master,.sidebar .tg-link {display:none} }
+@media(max-height:550px){ .sidebar .sidebar-master {display:none} }
 
 .menu-toggle {
   width: 44px;

@@ -53,6 +53,31 @@ test('tenant access, order lifecycle and booking concurrency', async t => {
   const person=credentials();
   const staffId=(await call('team/members',owner,person)).id;
   const staff=await call('auth/login',null,{email:person.email,password:person.password},200);
+  await t.test('personal bot state, failed verification, isolation and disconnect',async t=>{
+    const {Api,Bot}=require('grammy');
+    const off={isRunning:false,configured:false,username:null};
+    const token='123:'+randomUUID();
+    await call('bot/status',null,undefined,401);
+    await call('bot/connect',staff,{token:'bad'},400);
+    t.mock.method(Api.prototype,'getMe',async()=>{throw new Error('offline')});
+    await call('bot/connect',staff,{token},502);
+    assert.deepEqual(await call('bot/status',staff),off);
+    Api.prototype.getMe.mock.mockImplementation(async()=>({username:'DemoBot',id:123,is_bot:true}));
+    t.mock.method(Bot.prototype,'start',async()=>{});
+    t.mock.method(Bot.prototype,'stop',async()=>{});
+    await call('bot/connect',staff,{token});
+    assert.deepEqual(await call('bot/status',staff),{configured:true,isRunning:true,username:'DemoBot'});
+    assert.deepEqual(await call('bot/status',owner),off);
+    await call('bot/connect',owner,{token},409);
+    await call('bot/disconnect',staff,{},200);
+    assert.deepEqual(await call('bot/status',staff),off);
+    Bot.prototype.start.mock.mockImplementation(async()=>{throw new Error('polling failed')});
+    await call('bot/connect',staff,{token});
+    assert.deepEqual(await call('bot/status',staff),{configured:true,isRunning:false,username:'DemoBot'});
+    await call('bot/disconnect',staff,{},200);
+    await call('cms/connect',staff,{assignee:staffId},403);
+    await call('cms',staff,undefined,403,'DELETE');
+  });
   await t.test('staff cannot change roles, owner controls team',async()=>{
     assert.equal((await call('team',staff)).members.length,2);
     assert.equal((await call('team',other)).members.length,1);

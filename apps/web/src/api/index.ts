@@ -158,8 +158,16 @@ export const scheduleApi = {
 }
 
 // ── Bot ───────────────────────────────────────────────────────────────────────
+export type BotStatus = { configured:boolean; isRunning:boolean; username:string|null }
+export type CmsStatus = {
+  link:{assignee:string; since:string; lastCheck:string|null}|null
+  members:{id:string; name:string}[]
+  imported:number
+}
+export const cmsStatus = () => api.get<CmsStatus>('/cms',{timeout:10000}).then(r=>r.data)
+
 export const botApi = {
-  getStatus: () => api.get('/bot/status').then(r => r.data),
+  getStatus: () => api.get<BotStatus>('/bot/status',{timeout:10000}).then(r => r.data),
   connect: (token: string) => api.post('/bot/connect', { token }).then(r => r.data),
   disconnect: () => api.post('/bot/disconnect').then(r => r.data),
 }

@@ -1,4 +1,26 @@
 {
+ "integrations": {
+  "title": "Integrations",
+  "overview": "Manage your personal bot and website requests for your organization.",
+  "personal": "Manage your personal connections here.",
+  "account": "Personal",
+  "company": "Organization-wide",
+  "telegram": "Let customers book through your personal bot and receive Telegram notifications.",
+  "website": "Import website requests as CRM orders and choose who handles them.",
+  "failed": "Could not check status",
+  "running": "Bot running",
+  "stopped": "Token saved, but the bot is offline",
+  "off": "Not connected",
+  "manage": "Configure",
+  "api": "REST API for website requests",
+  "scope": "Use the CMS key as a Bearer token in the Authorization header. This key can only check request IDs and submit requests to your organization.",
+  "pending": "Check up to 1,000 request IDs before sending them.",
+  "requests": "Create an order from one request. Reusing the same request ID does not create another order.",
+  "key": "Manage CMS key",
+  "retry": "Check again",
+  "connectError": "Could not connect. Check the token, Telegram access and whether another team member uses this bot.",
+  "disconnectError": "Could not disconnect. Refresh the status and try again."
+ },
  "theme": {"light":"Light theme","dark":"Dark theme"},
  "passwordChange": {
   "title": "Change password",

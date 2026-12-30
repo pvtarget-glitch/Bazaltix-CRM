@@ -7,11 +7,17 @@
     <div class="content">
 
       <p style="margin-bottom:18px;color:var(--muted)">{{ t('crm.personalBot',{name:auth.master?.name}) }}</p>
+      <p v-if="loading" role="status">{{t('common.loading')}}</p>
+      <div v-else-if="failed" role="alert">
+        <p>{{t('integrations.failed')}}</p>
+        <button class="bz-button" @click="loadStatus">{{t('integrations.retry')}}</button>
+      </div>
+      <template v-else-if="status">
       <div class="status-card" :class="{ running: status?.isRunning }">
         <div class="status-icon"><Icon :name="status?.isRunning ? 'bot' : 'settings'" style="width:36px;height:36px" /></div>
         <div>
           <div class="status-title">
-            {{ status?.isRunning ? t('bot.status.running') : t('bot.status.stopped') }}
+            {{ status?.isRunning ? t('bot.status.running') : t(status.configured?'integrations.stopped':'bot.status.stopped') }}
           </div>
           <div class="status-sub">
             {{ status?.isRunning
@@ -23,6 +29,9 @@
           {{ status?.isRunning ? t('bot.active') : t('bot.offline') }}
         </div>
       </div>
+
+      <button v-if="status.configured && !status.isRunning" class="btn-danger"
+        @click="disconnect" :disabled="disconnecting || connecting">{{ t('bot.actions.stop') }}</button>
 
       <!-- Connect form -->
       <div class="card" v-if="!status?.isRunning">
@@ -53,7 +62,7 @@
         <div class="form-group">
           <label class="form-label">{{ t('bot.form.token') }}</label>
           <input
-            v-model="token"
+            v-model.trim="token" type="password" autocomplete="off"
             class="form-input"
             :placeholder="t('bot.form.tokenPlaceholder')"
             :disabled="connecting"
@@ -72,7 +81,7 @@
           </div>
         </div>
 
-        <button class="btn-primary" @click="connect" :disabled="!token || connecting">
+        <button class="btn-primary" @click="connect" :disabled="!token || connecting || disconnecting">
           {{ connecting ? t('bot.connecting') : t('bot.actions.start') }}
         </button>
       </div>
@@ -102,6 +111,8 @@
           </button>
         </div>
       </div>
+
+      </template>
 
       <!-- Bot flow preview -->
       <div class="card">
@@ -144,21 +155,27 @@
 <script setup lang="ts">
 import Icon from '@/components/ui/Icon.vue'
 import { ref, onMounted } from 'vue'
-import { botApi, mastersApi } from '@/api'
+import { botApi, mastersApi, type BotStatus } from '@/api'
 import { useAuthStore } from '@/stores/auth'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
 const auth = useAuthStore()
-const status = ref<{ isRunning: boolean; username?: string } | null>(null)
+const status = ref<BotStatus>()
+const failed = ref(false)
+const loading = ref(false)
 const token = ref('')
 const telegramChatId = ref('')
 const connecting = ref(false)
 const disconnecting = ref(false)
 
 async function loadStatus() {
-  status.value = await botApi.getStatus()
+  loading.value = true
+  failed.value = false
+  try { status.value = await botApi.getStatus() }
+  catch { failed.value = true }
+  finally { loading.value = false }
 }
 
 async function connect() {
@@ -172,8 +189,8 @@ async function connect() {
     await loadStatus()
     await auth.fetchMe()
     token.value = ''
-  } catch (e: any) {
-    alert(t('bot.error') + ': ' + (e.response?.data?.message || e.message))
+  } catch {
+    alert(t('integrations.connectError'))
   } finally {
     connecting.value = false
   }
@@ -185,6 +202,8 @@ async function disconnect() {
     await botApi.disconnect()
     await loadStatus()
     await auth.fetchMe()
+  } catch {
+    alert(t('integrations.disconnectError'))
   } finally {
     disconnecting.value = false
   }

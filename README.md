@@ -2,7 +2,7 @@
 
 Самостоятельная CRM для небольшой команды в сфере услуг. Владелец ведёт заказы и назначает исполнителей, сотрудники работают с общей клиентской базой и личным расписанием. Для ручного приёма заказов Telegram не нужен.
 
-**main · 1.1.0-alpha.1** · [Стабильная версия 1.0.0](https://github.com/pvtarget-glitch/Bazaltix-CRM/releases/tag/v1.0.0) · [English](#english) · [MIT](LICENSE)
+**main · 1.1.0-alpha.2** · [Стабильная версия 1.0.0](https://github.com/pvtarget-glitch/Bazaltix-CRM/releases/tag/v1.0.0) · [English](#english) · [MIT](LICENSE)
 
 | Светлая тема | Тёмная тема |
 | --- | --- |
@@ -31,7 +31,7 @@ docker compose ps
 2. В разделе **Команда** создайте учётные записи сотрудников. Для входа им нужны назначенные почта и пароль. Отправки приглашений пока нет.
 3. В разделе **Заказы** нажмите **Новый заказ**, выберите клиента или укажите его имя, добавьте описание и выберите исполнителя.
 4. Меняйте статус на карточке. Владелец управляет всеми заказами компании, сотрудник меняет статус назначенных ему заказов. Клиенты и доска доступны всей команде.
-5. Для записи через Telegram настройте услуги, график и свободное время в личном кабинете мастера. Затем подключите его бота в разделе **Telegram-бот**. Для каждого мастера нужен отдельный бот.
+5. Для записи через Telegram настройте услуги, график и свободное время в личном кабинете мастера. Затем подключите его бота в разделе **Интеграции → Telegram**. Для каждого мастера нужен отдельный бот.
 
 С версии 0.9.0 по умолчанию действует `ALLOW_REGISTRATION=first`. После создания первой компании регистрация автоматически закрывается. При обновлении с существующими компаниями появится обычная форма входа. Создайте первого владельца на доверенном локальном компьютере до предоставления доступа другим людям.
 
@@ -45,11 +45,21 @@ docker compose ps
 
 При обновлении с 0.9.0 миграция добавляет счётчик версии сеансов. Старые сеансы остаются действительными до истечения срока или смены пароля.
 
-## Заявки из Bazaltix CMS в 0.8.0
+## Интеграции
+
+Каждый сотрудник управляет своим Telegram-ботом. CRM проверяет токен в Telegram перед сохранением. Если бот остановлен, откройте его настройки для повторного подключения или отключения. Старые ссылки `/bot` и `/cms` по-прежнему работают с учётом прав пользователя.
+
+Владелец также видит подключение Bazaltix CMS, исполнителя и число заказов с сайта. **Ключ активен** означает, что CRM принимает запросы с этим ключом. Чтобы проверить обмен, запустите скрипт с параметром `--check`, нажмите **Обновить** и сверьте время последней проверки связи. Для проверки импорта отправьте тестовую заявку и запустите скрипт без параметров.
+
+![Раздел интеграций у владельца](docs/screenshots/integrations.png)
+
+Справка REST API охватывает проверку номеров и импорт заявок. Ключ CMS не даёт общего доступа к API CRM. Обе интеграции можно оставить выключенными.
+
+### Заявки из Bazaltix CMS
 
 Подключение необязательно. Скрипт [integrations/bazaltix_cms.py](integrations/bazaltix_cms.py) запускается на машине сайта под пользователем с доступом на чтение к `storage/site.sqlite`. Нужен Python 3.10+ со стандартным модулем SQLite. Формат сверялся с [обработчиком форм CMS](https://github.com/pvtarget-glitch/Bazaltix-CMS/blob/a8597fcb66057b2bbd857987bc2aab93cd3ba2b1/forms.php). Изменять PHP или передавать файл базы в CRM не требуется.
 
-1. Войдите в CRM владельцем, откройте **Bazaltix CMS**, выберите исполнителя и нажмите **Создать ключ**. На организацию действует один ключ. Он показывается один раз. В CRM сохраняется только его хеш. Ключ позволяет проверять номера и создавать заявки. Доступа к чтению карточек нет.
+1. Войдите в CRM владельцем, откройте **Интеграции → Bazaltix CMS**, выберите исполнителя и нажмите **Создать ключ**. На организацию действует один ключ. Он показывается один раз. В CRM сохраняется только его хеш. Ключ позволяет проверять номера и создавать заявки. Доступа к чтению карточек нет.
 2. Если сайт и CRM на одном компьютере, запустите в каталоге CRM команду ниже. Иначе перенесите скрипт на машину сайта вне публичного каталога. Укажите полный путь к рабочей базе CMS, адрес CRM без пути и ключ. Локальный адрес по умолчанию — `http://127.0.0.1:8080`. Для другой машины требуется доступный HTTPS через доверенную сеть. Локальный Docker по умолчанию доступен только на своей машине.
 
 ```bash
@@ -172,7 +182,7 @@ docker compose up -d --build &&
 docker compose ps
 ```
 
-После запуска откройте [CRM](http://127.0.0.1:8080/). Зелёная метка **v1.1.0-alpha.1** подтверждает, что интерфейс и API совпадают по версии. Подробнее о старых установках ниже.
+После запуска откройте [CRM](http://127.0.0.1:8080/). Зелёная метка **v1.1.0-alpha.2** подтверждает, что интерфейс и API совпадают по версии. Подробнее о старых установках ниже.
 
 ### Переход с версий 0.1–0.9.0
 
@@ -233,7 +243,7 @@ npm run dev
 
 ## English
 
-The main branch contains the **1.1.0-alpha.1** interface preview. [Stable 1.0.0](https://github.com/pvtarget-glitch/Bazaltix-CRM/releases/tag/v1.0.0) remains available separately. Switch themes on the sign-in page or above Sign out in the sidebar. The choice is saved locally in the browser. No Foundation server or extra installation is needed.
+The main branch contains the **1.1.0-alpha.2** interface preview. [Stable 1.0.0](https://github.com/pvtarget-glitch/Bazaltix-CRM/releases/tag/v1.0.0) remains available separately. Switch themes on the sign-in page or above Sign out in the sidebar. The choice is saved locally in the browser. No Foundation server or extra installation is needed.
 
 Bazaltix CRM is a self-hosted service desk for small teams, built from BookMe. Run `docker compose up -d --build`, open [the setup wizard](http://127.0.0.1:8080/) and create your organization. Add staff under Team, then assign work from the Orders board. Registration closes after the first company by default. Set ALLOW_REGISTRATION=true to allow more companies. To switch the interface language, open Настройки and select English.
 
@@ -241,7 +251,9 @@ Run `python3 scripts/backup.py backup` on the host. Keep the unencrypted dump an
 
 Under Settings, owners and staff can change their own password. This invalidates previous access and refresh tokens and disconnects live notifications. Sign in again on each device.
 
-To import new website requests, open Bazaltix CMS as the owner. On the CMS host run `python3 integrations/bazaltix_cms.py --setup`, submit a test request, then run with `--check` and finally without arguments. Schedule that last command in cron. This optional, one-way bridge reads SQLite without modifying it. CRM copies are retained independently of the website.
+Each team member manages their own Telegram bot under **Integrations**. Only the owner sees CMS settings and the request API guide. An active key alone does not confirm that the site is sending data. Refresh the page after a connection check and verify the timestamp.
+
+To import new website requests, open Integrations → Bazaltix CMS as the owner. On the CMS host run `python3 integrations/bazaltix_cms.py --setup`, submit a test request, then run with `--check` and finally without arguments. Schedule that last command in cron. This optional, one-way bridge reads SQLite without modifying it. CRM copies are retained independently of the website.
 
 Owners can filter Reports by date and current assignee, then export a five-sheet XLSX in the browser. Order counts use creation dates and current stages. Cash totals use transaction dates, even for older orders.
 

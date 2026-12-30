@@ -25,7 +25,13 @@ const router = createRouter({
         { path: 'orders', component: () => import('@/views/TeamView.vue') },
         { path: 'calendar', component: () => import('@/views/CalendarView.vue') },
         { path: 'stock', component: () => import('@/components/StockPanel.vue') },
-        { path: 'cms', component: () => import('@/views/CmsView.vue') },
+        { path: 'integrations', component: () => import('@/views/IntegrationLayout.vue'), children: [
+          { path: '', name:'Integrations', component: () => import('@/views/IntegrationsView.vue') },
+          { path: 'cms', meta:{ownerOnly:true}, component: () => import('@/views/CmsView.vue') },
+          { path: 'telegram', name:'Bot', component: () => import('@/views/BotSettingsView.vue') },
+        ] },
+        { path:'cms', redirect:'/integrations/cms' },
+        { path:'bot', redirect:'/integrations/telegram' },
         { path: 'reports', component: () => import('@/views/ReportsView.vue') },
         { path: 'finance', component: () => import('@/views/FinanceView.vue') },
         { path: 'team', component: () => import('@/views/TeamView.vue') },
@@ -36,7 +42,6 @@ const router = createRouter({
         { path: 'slots', name: 'Slots', component: () => import('@/views/SlotsView.vue') },
         { path: 'clients', name: 'Clients', component: () => import('@/views/ClientsView.vue') },
         { path: 'services', name: 'Services', component: () => import('@/views/ServicesView.vue') },
-        { path: 'bot', name: 'Bot', component: () => import('@/views/BotSettingsView.vue') },
         { path: 'settings', name: 'Settings', component: () => import('@/views/SettingsView.vue') },
       ],
     },
@@ -52,7 +57,8 @@ router.beforeEach(async (to) => {
     if (!auth.isAuthenticated) return '/login'
   }
 
-  if (['/cms','/reports','/finance'].includes(to.path) && auth.master?.role!=='owner') return '/orders'
+  if (to.meta.ownerOnly && auth.master?.role !== 'owner') return '/integrations'
+  if (['/reports','/finance'].includes(to.path) && auth.master?.role!=='owner') return '/orders'
   if (to.meta.public && auth.isAuthenticated) {
     return '/dashboard'
   }

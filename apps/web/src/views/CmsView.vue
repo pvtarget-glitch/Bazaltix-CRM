@@ -2,12 +2,11 @@
 import {ref,onMounted} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useAuthStore} from '@/stores/auth'
-import api from '@/api'
+import api, { cmsStatus, type CmsStatus } from '@/api'
 
-type Status={link:{assignee:string;since:string;lastCheck:string|null}|null;members:{id:string;name:string}[];imported:number}
 const {t,locale}=useI18n()
 const me=useAuthStore().master
-const state=ref<Status>()
+const state=ref<CmsStatus>()
 const assignee=ref(me.id)
 const busy=ref(false)
 const failed=ref(false)
@@ -15,7 +14,7 @@ const token=ref('')
 const copied=ref(false)
 const origin=window.location.origin
 async function refresh(){
-  const {data}=await api.get<Status>('/cms')
+  const data=await cmsStatus()
   state.value=data
   assignee.value=data.members.some(m=>m.id===data.link?.assignee)?data.link?.assignee:me.id
 }

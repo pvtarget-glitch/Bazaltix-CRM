@@ -54,8 +54,8 @@ export class Master {
   @Column({ nullable: true })
   telegramChatId: string;
 
-  @Column({ nullable: true })
-  telegramBotUsername: string;
+  @Column({ type: 'varchar', nullable: true })
+  telegramBotUsername: string | null;
 
   @Column({ default: true })
   isActive: boolean;

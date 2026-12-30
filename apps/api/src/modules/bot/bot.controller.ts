@@ -8,10 +8,12 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentMaster } from '../../common/decorators/current-master.decorator';
 import { Master } from '../masters/entities/master.entity';
 import { BotService } from './bot.service';
-import { IsString } from 'class-validator';
+import { IsString, Matches, MaxLength } from 'class-validator';
 
 class ConnectBotDto {
   @IsString()
+  @MaxLength(150)
+  @Matches(/^[0-9]+:[A-Za-z0-9_-]+$/)
   token: string;
 }
 
@@ -31,20 +33,15 @@ export class BotController {
   getStatus(@CurrentMaster() master: Master) {
     return {
       isRunning: this.botService.getBotStatus(master.id),
-      username: master.telegramBotUsername,
+      configured: Boolean(master.telegramBotToken),
+      username: master.telegramBotToken ? master.telegramBotUsername : null,
     };
   }
 
   @Post('connect')
   @ApiOperation({ summary: 'Connect a Telegram bot token' })
   async connect(@CurrentMaster() master: Master, @Body() dto: ConnectBotDto) {
-    // Save token and start bot
-    await this.masterRepo.update(master.id, { telegramBotToken: dto.token });
-    const updated = await this.masterRepo.findOneBy({ id: master.id });
-    if (!updated) {
-      throw new Error('Master not found after update');
-    }
-    await this.botService.startBot(updated);
+    await this.botService.startBot(master, dto.token);
     return { success: true, message: 'Bot connected and started' };
   }
 
@@ -53,7 +50,7 @@ export class BotController {
   @ApiOperation({ summary: 'Stop the bot' })
   async disconnect(@CurrentMaster() master: Master) {
     await this.botService.stopBot(master.id);
-    await this.masterRepo.update(master.id, { telegramBotToken: null });
+    await this.masterRepo.update(master.id, { telegramBotToken: null, telegramBotUsername: null, botIsRunning: false });
     return { success: true, message: 'Bot disconnected' };
   }
 }
