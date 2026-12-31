@@ -1,3 +1,4 @@
+import { createClient } from 'redis';
 import { Service } from '../services/entities/service.entity';
 import {
   Injectable, UnauthorizedException, ConflictException,
@@ -20,6 +21,35 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly config: ConfigService,
   ) {}
+
+  async hubLogin(origin: string | undefined, ticket: unknown): Promise<string | null> {
+    const issuer = this.config.get<string>('BAZALTIX_HUB_ORIGIN');
+    const secret = this.config.get<string>('BAZALTIX_HUB_KEY');
+    const url = this.config.get<string>('REDIS_URL');
+    if (!issuer || origin !== issuer || !secret || !/^[a-f0-9]{64}$/.test(secret) ||
+        !url || typeof ticket !== 'string' || ticket.length > 2048) return null;
+    const grant = this.jwtService.verify(ticket, {
+      secret, algorithms: ['HS256'], issuer, audience: 'bazaltix:crm',
+    });
+    const now = Math.floor(Date.now() / 1000);
+    if (!Number.isInteger(grant.iat) || grant.iat > now || grant.exp !== grant.iat + 30 ||
+        grant.aud !== 'bazaltix:crm' || typeof grant.sub !== 'string' ||
+        typeof grant.account !== 'string' || !grant.account || typeof grant.jti !== 'string' ||
+        !/^[a-f0-9]{48}$/.test(grant.jti)) return null;
+    const master = await this.masterRepo.findOneBy({ email: grant.account, isActive: true });
+    if (!master) return null;
+    const redis = createClient({ url, socket: { connectTimeout: 2000, reconnectStrategy: false } });
+    redis.on('error', () => { /* command rejection fails closed */ });
+    try {
+      await redis.connect();
+      if (!(await redis.set('bazaltix:hub:' + grant.jti, '1', { NX: true, EX: 60 })) ||
+          grant.exp * 1000 <= Date.now()) return null;
+      return this.jwtService.sign({ sub: master.id, email: master.email, ver: master.sessionVersion },
+        { expiresIn: 900 });
+    } finally {
+      if (redis.isOpen) await redis.disconnect();
+    }
+  }
 
   private get registrationMode() {
     return this.config.get<string>('ALLOW_REGISTRATION', 'first');

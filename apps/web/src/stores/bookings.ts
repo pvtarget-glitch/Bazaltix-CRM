@@ -1,3 +1,4 @@
+import { accessToken } from '@/api/tokens'
 // stores/bookings.ts
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
@@ -52,7 +53,7 @@ export const useBookingsStore = defineStore('bookings', () => {
     if (!auth.master) return
 
     socket = io(`${import.meta.env.VITE_WS_URL || ''}/events`, {
-      auth: cb => cb({ token: localStorage.getItem('access_token') }),
+      auth: cb => cb({ token: accessToken() }),
     })
 
     socket.on('new_booking', (data: any) => {

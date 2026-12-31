@@ -1,3 +1,4 @@
+import { accessToken, hubTab, endHubSession } from '@/api/tokens'
 import axios from 'axios'
 
 const api = axios.create({
@@ -8,7 +9,7 @@ const api = axios.create({
 
 // Inject JWT token
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('access_token')
+  const token = accessToken()
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
@@ -30,6 +31,10 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config
     if (error.response?.status === 401 && !originalRequest.url.startsWith('/auth/') && !originalRequest._retry) {
+      if (hubTab()) {
+        endHubSession()
+        return Promise.reject(error)
+      }
       if (isRefreshing) {
         // Queue requests while refreshing
         return new Promise((resolve, reject) => {

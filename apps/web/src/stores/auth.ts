@@ -1,3 +1,4 @@
+import { accessToken, hubTab, endHubSession } from '@/api/tokens'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { type Registration, authApi, mastersApi } from '@/api'
@@ -20,6 +21,7 @@ export const useAuthStore = defineStore('auth', () => {
     loading.value = true
     try {
       const data = await authApi.login({ email, password })
+      sessionStorage.removeItem('hub_access')
       localStorage.setItem('access_token', data.accessToken)
       // refresh token is stored in httpOnly cookie by the server
       master.value = data.master
@@ -34,6 +36,7 @@ export const useAuthStore = defineStore('auth', () => {
     loading.value = true
     try {
       const data = await authApi.register(input)
+      sessionStorage.removeItem('hub_access')
       localStorage.setItem('access_token', data.accessToken)
       master.value = data.master
       setLanguage(data.master.language)
@@ -44,7 +47,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function fetchMe() {
-    if (!localStorage.getItem('access_token')) return
+    if (!accessToken()) return
     try {
       master.value = await mastersApi.getMe()
       setLanguage(master.value.language)
@@ -54,6 +57,10 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function logout() {
+    if (hubTab()) {
+      master.value = null
+      return endHubSession()
+    }
     try {
       await authApi.logout()
     } catch {

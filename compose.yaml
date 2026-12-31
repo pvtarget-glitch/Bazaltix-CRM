@@ -42,6 +42,8 @@ services:
       redis: {condition: service_healthy}
     environment:
       NODE_ENV: production
+      BAZALTIX_HUB_ORIGIN: ${BAZALTIX_HUB_ORIGIN:-}
+      BAZALTIX_HUB_KEY: ${BAZALTIX_HUB_KEY:-}
       REDIS_URL: redis://redis:6379
       COOKIE_SECURE: "${COOKIE_SECURE:-false}"
       ALLOW_REGISTRATION: "${ALLOW_REGISTRATION:-first}"

@@ -10,6 +10,16 @@ import { LoginDto } from './dto/login.dto';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @Post('hub')
+  async hub(@Req() req: Request, @Res() res: Response) {
+    res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
+      'Content-Security-Policy': "default-src 'none'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'" });
+    const token = req.is('application/x-www-form-urlencoded') &&
+      await this.authService.hubLogin(req.get('Origin'), req.body?.ticket).catch(() => null);
+    if (!token) return res.status(403).send('<p>Вход через Hub недоступен. <a href="/login">Войти локально</a></p>');
+    return res.status(200).send(`<meta name="session" content="${token}"><script src="/hub-entry.js" defer></script>`);
+  }
+
   @Get('setup')
   setup() { return this.authService.setup(); }
 
