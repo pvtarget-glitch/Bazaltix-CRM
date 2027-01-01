@@ -2,7 +2,7 @@
 
 Самостоятельная CRM для небольшой команды в сфере услуг. Владелец ведёт заказы и назначает исполнителей, сотрудники работают с общей клиентской базой и личным расписанием. Для ручного приёма заказов Telegram не нужен.
 
-**main · 1.1.0-beta.3** · [Стабильная версия 1.0.0](https://github.com/pvtarget-glitch/Bazaltix-CRM/releases/tag/v1.0.0) · [English](#english) · [MIT](LICENSE)
+**main · 1.1.0-beta.4** · [Стабильная версия 1.0.0](https://github.com/pvtarget-glitch/Bazaltix-CRM/releases/tag/v1.0.0) · [English](#english) · [MIT](LICENSE)
 
 | Светлая тема | Тёмная тема |
 | --- | --- |
@@ -192,7 +192,7 @@ docker compose up -d --build &&
 docker compose ps
 ```
 
-После запуска откройте [CRM](http://127.0.0.1:8080/). Зелёная метка **v1.1.0-beta.3** подтверждает, что интерфейс и API совпадают по версии. Подробнее о старых установках ниже.
+После запуска откройте [CRM](http://127.0.0.1:8080/). Зелёная метка **v1.1.0-beta.4** подтверждает, что интерфейс и API совпадают по версии. Подробнее о старых установках ниже.
 
 ### Переход с версий 0.1–0.9.0
 
@@ -253,7 +253,7 @@ npm run dev
 
 ## English
 
-The main branch contains the **1.1.0-beta.3** integration preview. Back up the database before the automatic migration. [Stable 1.0.0](https://github.com/pvtarget-glitch/Bazaltix-CRM/releases/tag/v1.0.0) remains available separately. Switch themes on the sign-in page or above Sign out in the sidebar. The choice is saved locally in the browser. No Foundation server or extra installation is needed.
+The main branch contains the **1.1.0-beta.4** integration preview. Back up the database before the automatic migration. [Stable 1.0.0](https://github.com/pvtarget-glitch/Bazaltix-CRM/releases/tag/v1.0.0) remains available separately. Switch themes on the sign-in page or above Sign out in the sidebar. The choice is saved locally in the browser. No Foundation server or extra installation is needed.
 
 Bazaltix CRM is a self-hosted service desk for small teams, built from BookMe. Run `docker compose up -d --build`, open [the setup wizard](http://127.0.0.1:8080/) and create your organization. Add staff under Team, then assign work from the Orders board. Registration closes after the first company by default. Set ALLOW_REGISTRATION=true to allow more companies. To switch the interface language, open Настройки and select English.
 
@@ -280,9 +280,13 @@ Open an order by title to view its history. Owners can reassign work. Select a c
 Version 1.0.0 targets local installations. Start new installations with an empty database. Do not expose it publicly. Telegram credentials are stored in the database. Schedule orders for 15–480 minutes from the board. The team calendar shows local browser time and weekly hours. Telegram bookings create linked orders automatically. Cancel these from the assigned member’s Bookings page or via Telegram.
 
 
-### Bazaltix Docs · 1.1.0-beta.3
+### Bazaltix Docs · 1.1.0-beta.4
 
-Откройте сохранённый заказ → Bazaltix Docs → «Создать документ». Проверьте адрес Docs. Для локальной установки подходит http://127.0.0.1:8100. Браузер запоминает адрес и передаёт ID заказа во фрагменте ссылки. В Docs 0.2.0 выберите шаблон и войдите в настроенную CRM. Изменения в карточке нужно сохранить до перехода. Без Docs CRM работает как обычно.
+Для прямого выпуска подключите [Docs 0.4.0](https://github.com/pvtarget-glitch/Bazaltix-Docs#выпуск-из-карточки-crm). При стандартной установке с одной организацией обновите оба репозитория и выполните `python3 link_crm.py enable` из каталога Bazaltix-Docs. Команда перезапустит сервисы. Владелец откроет сохранённый заказ, выберет шаблон и получит PDF и DOCX с одним номером. История доступна в этой же карточке. Изменения полей документа не редактируют заказ. При изменении стоимости, клиента или версии заказа загрузите данные заново.
+
+For direct PDF and DOCX issuance, pair Docs 0.4.0 with CRM using `python3 link_crm.py enable` from the Docs directory. Only the configured organization owner can issue and download documents. The link-only workflow remains available without pairing.
+
+**Без подключения** откройте сохранённый заказ → Bazaltix Docs → «Создать документ». Проверьте адрес Docs. Для локальной установки подходит http://127.0.0.1:8100. Браузер запоминает адрес и передаёт ID заказа во фрагменте ссылки. В Docs 0.2.0 выберите шаблон и войдите в настроенную CRM. Изменения в карточке нужно сохранить до перехода. Без Docs CRM работает как обычно.
 
 Open a saved order, expand Bazaltix Docs and verify the destination before opening it. Only an order ID is sent in the URL fragment. Docs 0.2.0 requires its own CRM connection and sign-in.
 

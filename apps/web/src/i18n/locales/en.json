@@ -571,6 +571,16 @@
   "all": "All dates. Refunds due on cancelled orders are listed separately and excluded from debt."
 },
  "crm": {
+  "docsSaved": "Uses saved order data. Changes below affect only the document.",
+  "docsReload": "Reload saved data",
+  "docsTemplate": "Template",
+  "docsIssue": "Issue PDF and DOCX",
+  "docsHistory": "Recent order documents",
+  "docsNoTemplates": "No templates available",
+  "docsOffline": "Docs unavailable. Check the connection and try again.",
+  "docsIssued": "Document created",
+  "docsStale": "Data or template changed. Reload saved data.",
+  "docsFields": "Check document fields.",
   "docsAddress": "Docs URL",
   "docsHelp": "Only the order ID is passed. Docs loads saved data after CRM sign-in.",
   "docsOpen": "Create document",

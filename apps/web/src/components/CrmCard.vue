@@ -3,6 +3,7 @@ import Icon from '@/components/ui/Icon.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import StockPanel from './StockPanel.vue'
+import OrderDocuments from './OrderDocuments.vue'
 import OrderFinance from './OrderFinance.vue'
 import PlanningFields from './PlanningFields.vue'
 import { format } from 'date-fns'
@@ -14,6 +15,7 @@ type Contact = {id:string;firstName:string;lastName:string;phone:string;notes:st
 type Summary = {id:string;title:string;stage:string;createdAt:string}
 type Entry = {id:string;createdAt:string;actor:string;changes:Record<string,string>}
 type Order = Summary & {
+  docsEnabled:boolean
   cmsRequestId:string|null
   startsAt:string|null; endsAt:string|null; bookingId:string|null; client:Contact; revision:number; description:string; assigneeId:string
   members:{id:string;name:string;isActive:boolean}[]; history:Entry[]
@@ -138,7 +140,8 @@ defineExpose({open})
       <p v-if="error" role="alert">{{error}}</p>
       <button class="save" v-if="editable && fields()" :disabled="busy">{{t('common.save')}}</button>
     </form>
-    <details v-if="order" class="materials">
+    <OrderDocuments v-if="order?.docsEnabled" :id="order.id" :key="order.id"/>
+    <details v-else-if="order" class="materials">
       <summary>Bazaltix Docs</summary>
       <label>{{t('crm.docsAddress')}}<input v-model.trim="docsUrl" type="url" /></label>
       <small>{{t('crm.docsHelp')}}</small>
