@@ -18,9 +18,32 @@ class Issue {
 }
 
 export function docsEnabled(me:Master) {
-  return me.role==='owner' && !!me.organizationId && me.organizationId===process.env.CRM_DOCS_ORG &&
+  return me.role==='owner' && docsConfigured(me.organizationId);
+}
+
+export function docsConfigured(org:string) {
+  return !!org && org===process.env.CRM_DOCS_ORG &&
     /^[a-f0-9]{64}$/.test(process.env.CRM_DOCS_KEY || '');
 }
+
+export async function callDocs(order:Pick<WorkOrder,'id'|'organizationId'>, suffix='', body?:object) {
+    try {
+      const url=process.env.CRM_DOCS_URL || 'http://docs:8100';
+      if (!/^(https:\/\/[a-zA-Z0-9.-]+(:\d+)?|http:\/\/(docs|127\.0\.0\.1|localhost):\d+)$/.test(url)) throw Error();
+      const response=await fetch(url+'/api/v1/crm/'+order.organizationId+'/'+order.id+suffix,{
+        method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,redirect:'error',
+        signal:AbortSignal.timeout(20000),headers:{Authorization:'Bearer '+process.env.CRM_DOCS_KEY,
+          'Content-Type':'application/json'},
+      });
+      if (response.status===409) throw new ConflictException();
+      if (response.status===422) throw new BadRequestException();
+      if (!response.ok) throw Error();
+      return suffix?Buffer.from(await response.arrayBuffer()):await response.json();
+    } catch (e) {
+      if (e instanceof ConflictException || e instanceof BadRequestException) throw e;
+      throw new ServiceUnavailableException('DOCS_UNAVAILABLE');
+    }
+  }
 
 @Controller('team/orders/:id/documents')
 @UseGuards(JwtAuthGuard)
@@ -49,29 +72,10 @@ export class DocsController {
     return {values,snapshot:createHash('sha256').update(JSON.stringify([order.revision,values])).digest('hex')};
   }
 
-  private async call(order:WorkOrder, suffix='', body?:object) {
-    try {
-      const url=process.env.CRM_DOCS_URL || 'http://docs:8100';
-      if (!/^(https:\/\/[a-zA-Z0-9.-]+(:\d+)?|http:\/\/(docs|127\.0\.0\.1|localhost):\d+)$/.test(url)) throw Error();
-      const response=await fetch(url+'/api/v1/crm/'+order.organizationId+'/'+order.id+suffix,{
-        method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,redirect:'error',
-        signal:AbortSignal.timeout(20000),headers:{Authorization:'Bearer '+process.env.CRM_DOCS_KEY,
-          'Content-Type':'application/json'},
-      });
-      if (response.status===409) throw new ConflictException();
-      if (response.status===422) throw new BadRequestException();
-      if (!response.ok) throw Error();
-      return suffix?Buffer.from(await response.arrayBuffer()):await response.json();
-    } catch (e) {
-      if (e instanceof ConflictException || e instanceof BadRequestException) throw e;
-      throw new ServiceUnavailableException('DOCS_UNAVAILABLE');
-    }
-  }
-
   @Get()
   async list(@CurrentMaster() me:Master,@Param('id',ParseUUIDPipe) id:string) {
     const order=await this.order(me,id);
-    const {templates,items}=await this.call(order);
+    const {templates,items}=await callDocs(order);
     return {templates,items,...await this.defaults(order)};
   }
 
@@ -83,14 +87,14 @@ export class DocsController {
     const {template,rev,request,values}=dto;
     if (Object.keys(values).length>40 || Object.values(values).some(v=>typeof v!=='string'||v.length>4000))
       throw new BadRequestException();
-    return this.call(order,'',{template,rev,request,values});
+    return callDocs(order,'',{template,rev,request,values});
   }
 
   @Get(':document/:format')
   async download(@CurrentMaster() me:Master,@Param('id',ParseUUIDPipe) id:string,
       @Param('document') doc:string,@Param('format') fmt:string,@Res() res:Response) {
     if (!/^[1-9]\d{0,14}$/.test(doc) || !['pdf','docx'].includes(fmt)) throw new BadRequestException();
-    const file=await this.call(await this.order(me,id),'/'+doc+'/'+fmt);
+    const file=await callDocs(await this.order(me,id),'/'+doc+'/'+fmt);
     res.set({'Content-Disposition':'attachment; filename="document-'+doc+'.'+fmt+'"','Cache-Control':'no-store',
       'Content-Type':fmt==='pdf'?'application/pdf':'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
     res.send(file);

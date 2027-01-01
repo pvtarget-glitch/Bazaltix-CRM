@@ -11,9 +11,12 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { Master } from '../masters/entities/master.entity';
 import { Client } from '../clients/entities/client.entity';
 import { WorkOrder } from './entities';
+import { callDocs, docsConfigured } from './docs.controller';
+import { Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { targets } from './webhook.worker';
 
-const scopes=['orders:create','orders:status'];
+const scopes=['orders:create','orders:status','orders:documents'];
 const hash=(value:string)=>createHash('sha256').update(value).digest('hex');
 function owner(me:Master){
   if(me.role!=='owner')throw new ForbiddenException();
@@ -117,6 +120,33 @@ export class IntegrationsController {
       if(!row)throw new NotFoundException();
       return row;
     });
+  }
+
+  private documentOrder(auth:string,id:string) {
+    return this.db.transaction(async tx=>{
+      const {org}=await this.authorize(tx,auth,'orders:documents');
+      if(!docsConfigured(org))throw new ForbiddenException();
+      const [row]=await tx.query('SELECT id,"organizationId" FROM work_orders WHERE "organizationId"=$1 AND id=$2',[org,id]);
+      if(!row)throw new NotFoundException();
+      return row;
+    });
+  }
+
+  @Get('orders/:id/documents')
+  @Header('Cache-Control','no-store')
+  async documents(@Headers('authorization') auth:string,@Param('id',ParseUUIDPipe) id:string) {
+    const {items}=await callDocs(await this.documentOrder(auth,id));
+    return {items:items.map(({id,number,title})=>({id,number,title}))};
+  }
+
+  @Get('orders/:id/documents/:doc/pdf')
+  async pdf(@Headers('authorization') auth:string,@Param('id',ParseUUIDPipe) id:string,
+      @Param('doc') doc:string,@Res() res:Response) {
+    if(!/^[1-9]\d{0,14}$/.test(doc))throw new BadRequestException();
+    const file=await callDocs(await this.documentOrder(auth,id),'/'+doc+'/pdf');
+    res.set({'Content-Type':'application/pdf','Cache-Control':'no-store',
+      'Content-Disposition':'attachment; filename="order-'+doc+'.pdf"'});
+    res.send(file);
   }
 
   @Post('events')

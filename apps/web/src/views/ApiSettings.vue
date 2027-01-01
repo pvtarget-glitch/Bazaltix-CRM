@@ -63,6 +63,7 @@ onMounted(()=>run())
           </label>
           <label><input v-model="scopes" type="checkbox" value="orders:create"> {{t('exchange.create')}}</label>
           <label><input v-model="scopes" type="checkbox" value="orders:status"> {{t('exchange.status')}}</label>
+          <label><input v-model="scopes" type="checkbox" value="orders:documents"> {{t('exchange.documents')}}</label>
           <button class="bz-button bz-primary" :disabled="!scopes.length||!name">{{t('exchange.issue')}}</button>
         </form>
         <div v-for="k in data.keys" :key="k.id" class="row">

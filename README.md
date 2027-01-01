@@ -2,7 +2,7 @@
 
 Самостоятельная CRM для небольшой команды в сфере услуг. Владелец ведёт заказы и назначает исполнителей, сотрудники работают с общей клиентской базой и личным расписанием. Для ручного приёма заказов Telegram не нужен.
 
-**main · 1.1.0-beta.5** · [Стабильная версия 1.0.0](https://github.com/pvtarget-glitch/Bazaltix-CRM/releases/tag/v1.0.0) · [English](#english) · [MIT](LICENSE)
+**main · 1.1.0-beta.6** · [Стабильная версия 1.0.0](https://github.com/pvtarget-glitch/Bazaltix-CRM/releases/tag/v1.0.0) · [English](#english) · [MIT](LICENSE)
 
 | Светлая тема | Тёмная тема |
 | --- | --- |
@@ -192,7 +192,7 @@ docker compose up -d --build &&
 docker compose ps
 ```
 
-После запуска откройте [CRM](http://127.0.0.1:8080/). Зелёная метка **v1.1.0-beta.5** подтверждает, что интерфейс и API совпадают по версии. Подробнее о старых установках ниже.
+После запуска откройте [CRM](http://127.0.0.1:8080/). Зелёная метка **v1.1.0-beta.6** подтверждает, что интерфейс и API совпадают по версии. Подробнее о старых установках ниже.
 
 ### Переход с версий 0.1–0.9.0
 
@@ -253,7 +253,7 @@ npm run dev
 
 ## English
 
-The main branch contains the **1.1.0-beta.5** integration preview. Back up the database before the automatic migration. [Stable 1.0.0](https://github.com/pvtarget-glitch/Bazaltix-CRM/releases/tag/v1.0.0) remains available separately. Switch themes on the sign-in page or above Sign out in the sidebar. The choice is saved locally in the browser. No Foundation server or extra installation is needed.
+The main branch contains the **1.1.0-beta.6** integration preview. Back up the database before the automatic migration. [Stable 1.0.0](https://github.com/pvtarget-glitch/Bazaltix-CRM/releases/tag/v1.0.0) remains available separately. Switch themes on the sign-in page or above Sign out in the sidebar. The choice is saved locally in the browser. No Foundation server or extra installation is needed.
 
 Bazaltix CRM is a self-hosted service desk for small teams, built from BookMe. Run `docker compose up -d --build`, open [the setup wizard](http://127.0.0.1:8080/) and create your organization. Add staff under Team, then assign work from the Orders board. Registration closes after the first company by default. Set ALLOW_REGISTRATION=true to allow more companies. To switch the interface language, open Настройки and select English.
 
@@ -301,3 +301,12 @@ Open a saved order, expand Bazaltix Docs and verify the destination before openi
 ### Единый вход через Hub
 
 Опционально подключите [Bazaltix Hub](https://github.com/pvtarget-glitch/Bazaltix-Hub/blob/main/SSO.md) командой `python3 pair.py enable crm --apply` из каталога Hub. Назначайте точный email действующего сотрудника. Права остаются локальными. Сеанс вкладки длится 15 минут без обновления через cookie. Для проверки одноразовых билетов нужен Redis. Обычный вход работает отдельно.
+
+### Bazaltix Portal · 1.1.0-beta.6
+
+Владелец копирует UUID из «ID заказа» и вручную связывает заказ с проверенным получателем в [Portal 0.4.0](https://github.com/pvtarget-glitch/Bazaltix-Portal). Для этапов достаточно ключа с `orders:status`. Выдавайте `orders:documents` только доверенному серверу, если подключён Docs и нужна передача PDF. Право распространяется на любой известный UUID заказа вашей организации. Клиенту администратор публикует отдельную копию.
+
+- `GET /api/v1/orders/:id/documents` возвращает до 50 документов заказа с ID, номером и названием.
+- `GET /api/v1/orders/:id/documents/:doc/pdf` возвращает PDF по ID документа этого заказа.
+
+Both endpoints require the separate `orders:documents` bearer scope and a configured Docs connection for the key's organization. Existing status keys keep their original permissions.

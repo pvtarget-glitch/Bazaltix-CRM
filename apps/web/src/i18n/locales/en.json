@@ -6,6 +6,7 @@
   "source": "Source name",
   "create": "Create orders",
   "status": "Read status by ID",
+  "documents": "Read document lists and PDFs by ID for any order in this organization",
   "issue": "Create key",
   "revoke": "Revoke",
   "hooks": "Outgoing webhooks",
@@ -584,7 +585,7 @@
   "active": "Active",
   "closed": "Closed",
   "link": "Order ID",
-  "linkHelp": "Copy this ID to link the ticket in Desk."
+  "linkHelp": "Copy this ID to link this order in Desk or Portal."
 },
  "crm": {
   "docsSaved": "Uses saved order data. Changes below affect only the document.",
