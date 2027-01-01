@@ -33,3 +33,19 @@ test('Portal PDF requires a separate scope, configured organization and matching
   assert.equal(calls.mock.callCount(),0);
   assert.deepEqual(await controller.documents(auth,id),{items:[{id:1,title:'Act',number:'A'}]});
 });
+
+test('Hub receipts require create permission and never write business data',async()=>{
+  const token='Bearer bzk_'+randomBytes(32).toString('hex');
+  const key={scopes:['orders:status'],org:randomUUID(),digest:'private'};
+  const integration=new IntegrationsController({manager:{query:async(sql)=>{
+    assert.match(sql,/^SELECT .* FROM integration_keys WHERE digest=\$1$/);
+    return [key];
+  }}});
+  const body={id:randomUUID(),occurredAt:new Date().toISOString(),data:{name:'Test',title:'Test'}};
+  await assert.rejects(integration.capabilities(''),{status:401});
+  assert.deepEqual(await integration.capabilities(token),{service:'crm',scopes:['orders:status']});
+  await assert.rejects(integration.testEvent(token,body),{status:403});
+  key.scopes=['orders:create'];
+  await assert.rejects(integration.testEvent(token,{...body,occurredAt:'bad'}),{status:400});
+  assert.deepEqual(await integration.testEvent(token,body),{service:'crm',receipt:body.id,stored:false});
+});

@@ -102,13 +102,35 @@ export class IntegrationsController {
     return {ok:true};
   }
 
-  private async authorize(tx:EntityManager,auth:string,scope:string){
+  private async lookup(tx:EntityManager,auth:string,lock=false){
     if(!/^Bearer bzk_[a-f0-9]{64}$/.test(auth||''))throw new UnauthorizedException();
-    const [key]=await tx.query('SELECT * FROM integration_keys WHERE digest=$1 FOR UPDATE',[hash(auth.slice(7))]);
+    const [key]=await tx.query('SELECT * FROM integration_keys WHERE digest=$1'+(lock?' FOR UPDATE':''),[hash(auth.slice(7))]);
     if(!key)throw new UnauthorizedException();
+    return key;
+  }
+
+  private async authorize(tx:EntityManager,auth:string,scope:string){
+    const key=await this.lookup(tx,auth,true);
     if(!key.scopes.includes(scope))throw new ForbiddenException();
     await tx.query('UPDATE integration_keys SET used=now() WHERE id=$1',[key.id]);
     return key;
+  }
+
+  @Get('events/check')
+  @Header('Cache-Control','no-store')
+  async capabilities(@Headers('authorization') auth:string){
+    const key=await this.lookup(this.db.manager,auth);
+    return {service:'crm',scopes:scopes.filter(scope=>key.scopes.includes(scope))};
+  }
+
+  @Post('events/test')
+  @HttpCode(200)
+  @Header('Cache-Control','no-store')
+  async testEvent(@Headers('authorization') auth:string,@Body() dto:Incoming){
+    const key=await this.lookup(this.db.manager,auth);
+    if(!key.scopes.includes('orders:create'))throw new ForbiddenException();
+    this.validateEvent(dto);
+    return {service:'crm',receipt:dto.id,stored:false};
   }
 
   @Get('orders/:id')
@@ -149,11 +171,16 @@ export class IntegrationsController {
     res.send(file);
   }
 
+  private validateEvent(dto:Incoming){
+    const {name,title}=dto.data;
+    if(!Number.isFinite(Date.parse(dto.occurredAt)) || (name+title).includes('\0') || Date.parse(dto.occurredAt)>Date.now()+60000)throw new BadRequestException();
+  }
+
   @Post('events')
   @HttpCode(200)
   async accept(@Headers('authorization') auth:string,@Body() dto:Incoming){
     const {name,title,phone}=dto.data;
-    if(!Number.isFinite(Date.parse(dto.occurredAt)) || (name+title).includes('\0') || Date.parse(dto.occurredAt)>Date.now()+60000)throw new BadRequestException();
+    this.validateEvent(dto);
     const fingerprint=hash(JSON.stringify([dto.occurredAt,name,title,phone]));
     return this.db.transaction(async tx=>{
       const {org,name:source}=await this.authorize(tx,auth,'orders:create');
