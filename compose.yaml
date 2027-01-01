@@ -44,6 +44,9 @@ services:
       NODE_ENV: production
       BAZALTIX_HUB_ORIGIN: ${BAZALTIX_HUB_ORIGIN:-}
       BAZALTIX_HUB_KEY: ${BAZALTIX_HUB_KEY:-}
+      CRM_DESK_KEY: ${CRM_DESK_KEY:-}
+      CRM_DESK_ORG: ${CRM_DESK_ORG:-}
+      CRM_DESK_URL: ${CRM_DESK_URL:-http://desk:8110}
       CRM_DOCS_KEY: ${CRM_DOCS_KEY:-}
       CRM_DOCS_ORG: ${CRM_DOCS_ORG:-}
       CRM_DOCS_URL: ${CRM_DOCS_URL:-http://docs:8100}

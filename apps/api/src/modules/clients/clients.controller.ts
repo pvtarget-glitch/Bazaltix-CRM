@@ -1,3 +1,4 @@
+import { deskEnabled } from '../team/desk.controller';
 import { IsString, Matches, MaxLength } from "class-validator";
 import { ParseUUIDPipe, Controller, Get, Patch, Param, Body, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
@@ -28,8 +29,8 @@ export class ClientsController {
   }
 
   @Get(':id')
-  findOne(@CurrentMaster() me: Master, @Param('id', ParseUUIDPipe) id: string) {
-    return this.clientsService.findById(me.organizationId, id);
+  async findOne(@CurrentMaster() me: Master, @Param('id', ParseUUIDPipe) id: string) {
+    return {...await this.clientsService.findById(me.organizationId, id), deskEnabled:deskEnabled(me)};
   }
 
   @Patch(':id')

@@ -570,6 +570,22 @@
   "balances": "Outstanding now",
   "all": "All dates. Refunds due on cancelled orders are listed separately and excluded from debt."
 },
+ "desk": {
+  "tickets": "Tickets",
+  "refresh": "Refresh",
+  "error": "Check the Desk connection and order link.",
+  "older": "Older messages",
+  "more": "Load more",
+  "public": "Customer conversation only. Reply in Desk.",
+  "file": "Attachment available in Desk",
+  "empty": "No linked tickets.",
+  "new": "New",
+  "waiting": "Waiting for customer",
+  "active": "Active",
+  "closed": "Closed",
+  "link": "Order ID",
+  "linkHelp": "Copy this ID to link the ticket in Desk."
+},
  "crm": {
   "docsSaved": "Uses saved order data. Changes below affect only the document.",
   "docsReload": "Reload saved data",

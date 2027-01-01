@@ -1,3 +1,4 @@
+import { deskEnabled } from './desk.controller';
 import { docsEnabled } from './docs.controller';
 import { EventsGateway } from '../notifications/events.gateway';
 import { checkTime, lockCalendar, Planning, windowFor } from "./calendar";
@@ -130,7 +131,7 @@ export class TeamController {
       'SELECT id, actor, changes, "createdAt" FROM order_events WHERE "orderId"=$1 ORDER BY id DESC', [id]);
     const members = await this.db.manager.find(Master, {where:{organizationId:me.organizationId},
       select:["id","name","isActive"], order:{name:"ASC"}});
-    return {...order, history, members, docsEnabled:docsEnabled(me)};
+    return {...order, history, members, docsEnabled:docsEnabled(me), deskEnabled:deskEnabled(me)};
   }
 
   @Patch('orders/:id')

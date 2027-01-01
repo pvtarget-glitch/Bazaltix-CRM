@@ -3,6 +3,7 @@ import Icon from '@/components/ui/Icon.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import StockPanel from './StockPanel.vue'
+import DeskPanel from './DeskPanel.vue'
 import OrderDocuments from './OrderDocuments.vue'
 import OrderFinance from './OrderFinance.vue'
 import PlanningFields from './PlanningFields.vue'
@@ -11,10 +12,11 @@ import api from '@/api'
 import { useAuthStore } from '@/stores/auth'
 
 type Kind = 'order' | 'client'
-type Contact = {id:string;firstName:string;lastName:string;phone:string;notes:string}
+type Contact = {deskEnabled?:boolean;id:string;firstName:string;lastName:string;phone:string;notes:string}
 type Summary = {id:string;title:string;stage:string;createdAt:string}
 type Entry = {id:string;createdAt:string;actor:string;changes:Record<string,string>}
 type Order = Summary & {
+  deskEnabled:boolean
   docsEnabled:boolean
   cmsRequestId:string|null
   startsAt:string|null; endsAt:string|null; bookingId:string|null; client:Contact; revision:number; description:string; assigneeId:string
@@ -140,6 +142,13 @@ defineExpose({open})
       <p v-if="error" role="alert">{{error}}</p>
       <button class="save" v-if="editable && fields()" :disabled="busy">{{t('common.save')}}</button>
     </form>
+    <DeskPanel v-if="client?.deskEnabled" :key="'desk-client-'+client.id" kind="clients" :id="client.id" @order="open('order',$event)"/>
+    <DeskPanel v-if="order?.deskEnabled" :key="'desk-order-'+order.id" kind="orders" :id="order.id"/>
+    <details v-if="order && me.role==='owner'" class="materials">
+      <summary>{{t('desk.link')}}</summary>
+      <small>{{t('desk.linkHelp')}}</small>
+      <input readonly :value="order.id" :aria-label="t('desk.link')" @focus="($event.target as HTMLInputElement).select()"/>
+    </details>
     <OrderDocuments v-if="order?.docsEnabled" :id="order.id" :key="order.id"/>
     <details v-else-if="order" class="materials">
       <summary>Bazaltix Docs</summary>
