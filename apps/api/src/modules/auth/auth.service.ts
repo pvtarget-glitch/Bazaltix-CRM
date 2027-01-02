@@ -45,6 +45,27 @@ export class AuthService {
     return { events };
   }
 
+  async hubWorkspace(origin: string | undefined, ticket: string) {
+    const master = await this.hubAccount(origin, ticket, 'bazaltix:workspace:crm');
+    if (!master) return null;
+    // Keep upcoming appointments visible even when the backlog exceeds 30 orders.
+    const events = await this.masterRepo.manager.query(`
+      WITH mine AS (
+        SELECT id AS obj, stage AS status, "bookingId" IS NOT NULL AS booking,
+          floor(extract(epoch FROM "createdAt"))::float8 AS at,
+          floor(extract(epoch FROM "startsAt"))::float8 AS start,
+          floor(extract(epoch FROM "endsAt"))::float8 AS finish
+        FROM work_orders WHERE "organizationId"=$1 AND "assigneeId"=$2
+          AND stage IN ('new','active')
+      )
+      (SELECT *, 'task' AS kind FROM mine ORDER BY at DESC,obj LIMIT 30)
+      UNION ALL
+      (SELECT *, 'schedule' AS kind FROM mine
+       WHERE start IS NOT NULL AND coalesce(finish,start)>=extract(epoch FROM now())
+       ORDER BY start,obj LIMIT 30)`, [master.organizationId,master.id]);
+    return { events };
+  }
+
   private async hubAccount(origin: string | undefined, ticket: unknown, audience: string): Promise<Master | null> {
     const issuer = this.config.get<string>('BAZALTIX_HUB_ORIGIN');
     const secret = this.config.get<string>('BAZALTIX_HUB_KEY');

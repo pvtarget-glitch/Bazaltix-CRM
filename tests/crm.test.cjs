@@ -10,6 +10,7 @@ const {BookingsService} = require('../apps/api/dist/modules/bookings/bookings.se
 test('tenant access, order lifecycle and booking concurrency', async t => {
   assert.equal(process.env.CRM_TEST, '1', 'Use disposable PostgreSQL and Redis only');
   const app = await NestFactory.create(AppModule,{logger:['error']});
+  app.useGlobalFilters(new (require('../apps/api/dist/common/filters/global-exception.filter').GlobalExceptionFilter)());
   app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
   app.useGlobalPipes(new ValidationPipe({whitelist:true,forbidNonWhitelisted:true,transform:true}));
   await app.listen(0,'127.0.0.1');
@@ -91,16 +92,21 @@ test('tenant access, order lifecycle and booking concurrency', async t => {
     const secret=require('node:crypto').randomBytes(32).toString('hex');
     process.env.BAZALTIX_HUB_ORIGIN=issuer;
     process.env.BAZALTIX_HUB_KEY=secret;
-    const inbox=async email=>{
+    const inbox=async (email,scope="inbox")=>{
       const ticket=new (require('@nestjs/jwt').JwtService)().sign({
-        iss:issuer,aud:'bazaltix:inbox:crm',sub:'hub',account:email,
+        iss:issuer,aud:'bazaltix:'+scope+':crm',sub:'hub',account:email,
         jti:require('node:crypto').randomBytes(24).toString('hex')
       },{secret,expiresIn:30});
-      const res=await fetch(base+'/auth/hub/inbox',{headers:{Origin:issuer,Authorization:'Bearer '+ticket}});
+      const res=await fetch(base+'/auth/hub/'+scope,{headers:{Origin:issuer,Authorization:'Bearer '+ticket}});
       assert.equal(res.status,200);
       return (await res.json()).events;
     };
     try {
+      const mine=await inbox(person.email,'workspace');
+      assert.ok(mine.some(e=>e.obj===order.id && e.kind==='task'));
+      assert.ok(!JSON.stringify(mine).includes('Repair'));
+      assert.ok(!(await inbox(registration.email,'workspace')).some(e=>e.obj===order.id));
+      assert.ok(!(await inbox(other.master.email,'workspace')).some(e=>e.obj===order.id));
       const row=(await inbox(person.email)).find(e=>e.obj===order.id);
       assert.equal(row.kind,'order');
       assert.deepEqual(Object.keys(row).sort(),['at','id','kind','obj']);

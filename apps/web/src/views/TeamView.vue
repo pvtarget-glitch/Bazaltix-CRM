@@ -68,6 +68,7 @@ function disable(id:string) {
 }
 onMounted(async()=>{
   await run()
+  if (!team.value && route.hash==='#new-order' && !error.value) modal.value?.showModal()
   const id = /^#order=([a-f0-9-]{36})$/.exec(route.hash)?.[1]
   if (id && orders.value.some(o=>o.id===id)) card.value?.open('order',id)
 })

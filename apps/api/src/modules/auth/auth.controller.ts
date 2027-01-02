@@ -10,13 +10,24 @@ import { LoginDto } from './dto/login.dto';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @Get('hub/workspace')
+  async workspace(@Req() req: Request, @Res() res: Response) {
+    res.set('Cache-Control', 'no-store');
+    const auth = req.get('Authorization') || '';
+    const feed = auth.startsWith('Bearer ') &&
+      await this.authService.hubWorkspace(req.get('Origin'), auth.slice(7)).catch(() => null);
+    if (feed) res.json(feed);
+    else res.status(403).json({});
+  }
+
   @Get('hub/inbox')
   async inbox(@Req() req: Request, @Res() res: Response) {
     res.set('Cache-Control', 'no-store');
     const auth = req.get('Authorization') || '';
     const feed = auth.startsWith('Bearer ') &&
       await this.authService.hubInbox(req.get('Origin'), auth.slice(7)).catch(() => null);
-    return feed ? res.json(feed) : res.status(403).json({});
+    if (feed) res.json(feed);
+    else res.status(403).json({});
   }
 
   @Post('hub')
@@ -25,8 +36,8 @@ export class AuthController {
       'Content-Security-Policy': "default-src 'none'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'" });
     const token = req.is('application/x-www-form-urlencoded') &&
       await this.authService.hubLogin(req.get('Origin'), req.body?.ticket).catch(() => null);
-    if (!token) return res.status(403).send('<p>Вход через Hub недоступен. <a href="/login">Войти локально</a></p>');
-    return res.status(200).send(`<meta name="session" content="${token}"><script src="/hub-entry.js" defer></script>`);
+    if (!token) res.status(403).send('<p>Вход через Hub недоступен. <a href="/login">Войти локально</a></p>');
+    else res.status(200).send(`<meta name="session" content="${token}"><script src="/hub-entry.js" defer></script>`);
   }
 
   @Get('setup')
