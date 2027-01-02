@@ -45,6 +45,31 @@ export class AuthService {
     return { events };
   }
 
+  async hubSearch(origin: string | undefined, ticket: string, query: unknown) {
+    if (typeof query !== 'string' || query.trim().length < 2 || query.length > 200) return null;
+    const master = await this.hubAccount(origin, ticket, 'bazaltix:search:crm');
+    if (!master) return null;
+    // Use the same organization boundary as the shared client directory and team board.
+    const results = await this.masterRepo.manager.query(`
+      WITH clients_here AS (
+        SELECT id, concat_ws(' ', "firstName", "lastName") AS name, phone
+        FROM clients WHERE "organizationId"=$1
+      ), matches AS (
+        SELECT id FROM clients_here WHERE
+          strpos(translate(lower(concat_ws(' ',name,phone,id::text)),'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ','абвгдеёжзийклмнопрстуфхцчшщъыьэюя'), translate(lower($2::text),'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ','абвгдеёжзийклмнопрстуфхцчшщъыьэюя'))>0 OR
+          ($3::text<>'' AND strpos(regexp_replace(phone,'[^0-9]','','g'),$3)>0)
+      )
+      (SELECT 'client' AS kind,id AS obj,left(name,120) AS title FROM clients_here
+       WHERE id IN (SELECT id FROM matches) ORDER BY name,id LIMIT 6)
+      UNION ALL
+      (SELECT 'order' AS kind,id AS obj,left(title,120) AS title FROM work_orders
+       WHERE "organizationId"=$1 AND ("clientId" IN (SELECT id FROM matches)
+         OR strpos(translate(lower(concat_ws(' ',title,id::text,"cmsRequestId")),'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ','абвгдеёжзийклмнопрстуфхцчшщъыьэюя'),translate(lower($2::text),'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ','абвгдеёжзийклмнопрстуфхцчшщъыьэюя'))>0)
+       ORDER BY "createdAt" DESC,id LIMIT 6)`,
+      [master.organizationId,query.trim(),/^[+0-9 ()-]+$/.test(query) ? query.replace(/[^0-9]/g,'') : '']);
+    return {results};
+  }
+
   async hubWorkspace(origin: string | undefined, ticket: string) {
     const master = await this.hubAccount(origin, ticket, 'bazaltix:workspace:crm');
     if (!master) return null;

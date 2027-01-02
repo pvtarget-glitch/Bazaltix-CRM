@@ -10,6 +10,16 @@ import { LoginDto } from './dto/login.dto';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @Post('hub/search')
+  async search(@Req() req: Request, @Res() res: Response) {
+    res.set('Cache-Control', 'no-store');
+    const auth = req.get('Authorization') || '';
+    const feed = auth.startsWith('Bearer ') &&
+      await this.authService.hubSearch(req.get('Origin'), auth.slice(7), req.body?.query).catch(() => null);
+    if (feed) res.status(200).json(feed);
+    else res.status(403).json({});
+  }
+
   @Get('hub/workspace')
   async workspace(@Req() req: Request, @Res() res: Response) {
     res.set('Cache-Control', 'no-store');

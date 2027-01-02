@@ -97,11 +97,18 @@ test('tenant access, order lifecycle and booking concurrency', async t => {
         iss:issuer,aud:'bazaltix:'+scope+':crm',sub:'hub',account:email,
         jti:require('node:crypto').randomBytes(24).toString('hex')
       },{secret,expiresIn:30});
-      const res=await fetch(base+'/auth/hub/'+scope,{headers:{Origin:issuer,Authorization:'Bearer '+ticket}});
+      const search=scope==='search';
+      const res=await fetch(base+'/auth/hub/'+scope,{method:search?'POST':'GET',
+        headers:{Origin:issuer,Authorization:'Bearer '+ticket,'Content-Type':'application/json'},
+        body:search?JSON.stringify({query:'aLeX'}):undefined});
       assert.equal(res.status,200);
-      return (await res.json()).events;
+      return (await res.json())[search?'results':'events'];
     };
     try {
+      const hits=await inbox(person.email,'search');
+      assert.ok(hits.some(e=>e.kind==='client'&&e.obj===order.clientId));
+      assert.ok(hits.some(e=>e.kind==='order'&&e.obj===order.id));
+      assert.deepEqual(await inbox(other.master.email,'search'),[]);
       const mine=await inbox(person.email,'workspace');
       assert.ok(mine.some(e=>e.obj===order.id && e.kind==='task'));
       assert.ok(!JSON.stringify(mine).includes('Repair'));
