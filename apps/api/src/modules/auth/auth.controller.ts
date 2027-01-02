@@ -10,6 +10,15 @@ import { LoginDto } from './dto/login.dto';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @Get('hub/inbox')
+  async inbox(@Req() req: Request, @Res() res: Response) {
+    res.set('Cache-Control', 'no-store');
+    const auth = req.get('Authorization') || '';
+    const feed = auth.startsWith('Bearer ') &&
+      await this.authService.hubInbox(req.get('Origin'), auth.slice(7)).catch(() => null);
+    return feed ? res.json(feed) : res.status(403).json({});
+  }
+
   @Post('hub')
   async hub(@Req() req: Request, @Res() res: Response) {
     res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',

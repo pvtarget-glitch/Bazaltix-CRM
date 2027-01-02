@@ -66,7 +66,11 @@ function move(o:Order, event:Event) {
 function disable(id:string) {
   if (confirm(t('crm.confirm'))) run(() => api.patch('/team/members/'+id+'/disable'))
 }
-onMounted(()=>run())
+onMounted(async()=>{
+  await run()
+  const id = /^#order=([a-f0-9-]{36})$/.exec(route.hash)?.[1]
+  if (id && orders.value.some(o=>o.id===id)) card.value?.open('order',id)
+})
 watch(team,()=>{ search.value=''; modal.value?.close(); run() })
 </script>
 

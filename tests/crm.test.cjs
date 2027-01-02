@@ -87,6 +87,29 @@ test('tenant access, order lifecycle and booking concurrency', async t => {
   });
   await t.test('clients and orders stay within organization',async()=>{
     const order=await call('team/orders',owner,{title:'Repair',name:'Alex',assigneeId:staffId});
+    const issuer='http://127.0.0.1:8140';
+    const secret=require('node:crypto').randomBytes(32).toString('hex');
+    process.env.BAZALTIX_HUB_ORIGIN=issuer;
+    process.env.BAZALTIX_HUB_KEY=secret;
+    const inbox=async email=>{
+      const ticket=new (require('@nestjs/jwt').JwtService)().sign({
+        iss:issuer,aud:'bazaltix:inbox:crm',sub:'hub',account:email,
+        jti:require('node:crypto').randomBytes(24).toString('hex')
+      },{secret,expiresIn:30});
+      const res=await fetch(base+'/auth/hub/inbox',{headers:{Origin:issuer,Authorization:'Bearer '+ticket}});
+      assert.equal(res.status,200);
+      return (await res.json()).events;
+    };
+    try {
+      const row=(await inbox(person.email)).find(e=>e.obj===order.id);
+      assert.equal(row.kind,'order');
+      assert.deepEqual(Object.keys(row).sort(),['at','id','kind','obj']);
+      assert.ok((await inbox(registration.email)).some(e=>e.obj===order.id));
+      assert.ok(!(await inbox(other.master.email)).some(e=>e.obj===order.id));
+    } finally {
+      delete process.env.BAZALTIX_HUB_ORIGIN;
+      delete process.env.BAZALTIX_HUB_KEY;
+    }
     assert.equal((await call('clients',other)).length,0);
     await call('clients/'+order.clientId,other,undefined,404,'GET');
     await call('team/orders',other,{title:'Private',clientId:order.clientId,assigneeId:other.master.id},404);

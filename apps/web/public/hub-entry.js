@@ -1,3 +1,4 @@
 'use strict'
 sessionStorage.setItem('hub_access', document.querySelector('meta[name=session]').content)
-location.replace('/orders')
+const order = /^#order=([a-f0-9-]{36})$/.exec(location.hash)
+location.replace('/orders' + (order ? location.hash : ''))

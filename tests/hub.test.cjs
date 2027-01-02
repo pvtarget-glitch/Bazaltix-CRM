@@ -22,10 +22,22 @@ test('Hub requires an active local master and consumes a ticket once', async t =
   const master = {id:'local',email:'staff@example.org',sessionVersion:3};
   const jwt = new JwtService({secret:randomBytes(32).toString('hex')});
   const auth = new AuthService({
+    manager:{query: async (sql, args)=>{
+      assert.deepEqual(args,['org',false,'local']);
+      assert.match(sql,/w\."organizationId"=\$1/);
+      assert.match(sql,/w\."assigneeId"=\$3/);
+      return [];
+    }},
     findOneBy:async q=>q.email===master.email && q.isActive===true ? master : null,
   },jwt,{get:k=>config[k]});
   const issue = extra=>jwt.sign({iss:origin,aud:'bazaltix:crm',sub:'hub',account:master.email,
     jti:randomBytes(24).toString('hex'),...extra},{secret,expiresIn:30});
+  master.organizationId='org';
+  const feed=issue({aud:'bazaltix:inbox:crm'});
+  await assert.rejects(auth.hubLogin(origin,feed));
+  await assert.rejects(auth.hubInbox(origin,issue({})));
+  assert.deepEqual(await auth.hubInbox(origin,feed),{events:[]});
+  assert.equal(await auth.hubInbox(origin,feed),null);
   const ticket = issue({});
   assert.equal(await auth.hubLogin('null',ticket), null);
   assert.equal(await auth.hubLogin(origin,issue({account:'missing'})),null);
